@@ -269,11 +269,10 @@ function buildPayload(sheets, showFull, statusMap, regMap) {
             ball = f.ball !== undefined ? text(row[f.ball]) : '';
         var rnum = f.ret !== undefined ? toNumber(row[f.ret]) : '',
             rto = f.retTo !== undefined ? text(row[f.retTo]) : '';
-        // 宛先か追跡番号が入った区分だけ出す（発送日だけの行は出さない）
+        // 宛先か追跡番号が入った区分だけ entries に入れる。物件名のある行は、まだ何も入っていなくても案件として返す（アプリで「未登録」と出す）
         if (num || to) entries.push({ category: f.cat, kind: 'send', from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num, reg: (num && regMap && regMap[num]) || '' });
         if (rnum || rto) entries.push({ category: f.cat, kind: 'return', from: to, to: rto || '弊社', date: '', received: '', ball: '', number: rnum, reg: (rnum && regMap && regMap[rnum]) || '' });  // 返送用: 宛先 ➡ 返送用宛先(既定:弊社)
       });
-      if (!entries.length) { skipped++; continue; }
       var cname = room ? name + ' ' + room : name;
       var settlement = sd ? sd.slice(0, 7) : monthFromName, key = settlement + '|' + cname;   // 状態タブのキー
       var subSt = {}, pre = key + '|';                     // 区分・発送/返送用ごとの状況

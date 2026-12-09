@@ -306,13 +306,13 @@
     const hay = c => [c.name, c.customer, c.staff].join(" ").toLowerCase();
     const rows = D.cases.filter(c => (month==="all"||c.settlement===month) && (!q || hay(c).includes(q)))
       .sort((a,b) => b.settlement.localeCompare(a.settlement) || (a.settleDate||"").localeCompare(b.settleDate||""));
-    if(!rows.length){ $("list").innerHTML = `<div class="empty">${D.cases.length ? "該当する案件はありません" : "追跡番号の入力された案件がまだありません<br><small>スプレッドシートの「宛先」「追跡番号」を入力すると表示されます</small>"}</div>`; return; }
+    if(!rows.length){ $("list").innerHTML = `<div class="empty">${D.cases.length ? "該当する案件はありません" : "案件がまだありません<br><small>スプレッドシートに物件名を入力すると表示されます</small>"}</div>`; return; }
     let html = "", last = "", i = 0;
     for(const c of rows){
       if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; }
       html += `<button class="case st-${caseSt(c)}" style="--i:${i++}" data-id="${esc(c.id)}">
         ${seal(c)}
-        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
+        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", (c.entries.length ? `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録` : `<b>追跡番号 未登録</b>`)].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
         <div class="go">›</div></button>`;
     }
     $("list").innerHTML = html;
@@ -488,8 +488,8 @@
   const MANUAL = window.DATA || {categories:[], cases:[]};
   const merge = api => ({
     categories: [...new Set([...(api.categories||[]), ...(MANUAL.categories||[])])],
-    // 宛先か追跡番号が入った区分だけ表示（過去案件の発送日だけの行は出さない）
-    cases: [...(api.cases||[]).map(c => ({...c, entries: (c.entries||[]).filter(e => e.number || e.to)})).filter(c => c.entries.length),
+    // 案件は全件表示。区分は宛先か追跡番号が入ったものだけ（空の区分は「未登録」枠で出す）
+    cases: [...(api.cases||[]).map(c => ({...c, entries: (c.entries||[]).filter(e => e.number || e.to)})),
             ...(MANUAL.cases||[]).filter(c => !c.sample)]
   });
 
