@@ -93,7 +93,7 @@ function buildPayload(sheets, showFull) {
     groups.forEach(function (g) {
       var gc = catOf(g.label);
       for (var k = g.start; k <= g.end; k++) {
-        var s2 = clean(sub[k]), f;
+        var s2 = clean(sub[k]) || (k === g.start ? clean(top[k]) : ''), f;   // 見出しは上段・下段どちらに書いてあってもよい
         if (s2.indexOf('受取日') === 0) slot(gc).recv = k;
         else if (s2 === 'タスクボール') slot(gc).ball = k;
         else if (s2.indexOf('記入日') === 0 || s2.indexOf('発送日') === 0) slot(gc).sent = k;
