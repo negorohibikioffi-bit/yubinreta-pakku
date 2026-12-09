@@ -85,6 +85,32 @@ function onEdit(e) {
   } catch (err) { /* 記録の失敗で入力を邪魔しない */ }
 }
 
+/* 過去分の登録日の取り込み（1回だけ実行）
+ * 追跡シール貼り用紙の写真で、番号の横に手書きされていた日付 = 追跡開始日。
+ * Apps Script のエディタで関数 importRegDates を選んで「実行」。既にある番号は日付を上書きする（onEditが今日の日付で入れてしまったものの直し）。
+ */
+var SEED_REG_DATES = [
+  ['437177247286', '2026-12-04'], ['437177247301', '2026-12-04'], ['437177247220', '2026-12-02'],
+  ['437532057955', '2026-10-29'], ['437532057966', '2026-10-30'], ['437532057970', '2026-10-30'],
+  ['437532057981', '2026-11-05'], ['437177247802', '2026-11-05'], ['437532057815', '2026-10-07'],
+  ['437532057292', '2026-09-15'], ['239585033542', '2026-12-04'],
+  ['239585032400', '2026-05-15'], ['239585032676', '2026-05-27'], ['239585032525', '2026-06-30']
+];
+function importRegDates() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), reg = ss.getSheetByName(REG_SHEET);
+  if (!reg) { reg = ss.insertSheet(REG_SHEET); reg.getRange(1, 1, 1, 3).setValues([['追跡番号', '登録日', '日時']]); }
+  reg.getRange('A:C').setNumberFormat('@');
+  var rowOf = {}, last = reg.getLastRow();
+  if (last >= 2) reg.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) { rowOf[toNumber(r[0])] = i + 2; });
+  var added = 0, updated = 0;
+  SEED_REG_DATES.forEach(function (p) {
+    var row = rowOf[p[0]], stamp = p[1] + ' 00:00:00';
+    if (row) { reg.getRange(row, 2, 1, 2).setValues([[p[1], stamp]]); updated++; }
+    else { reg.appendRow([p[0], p[1], stamp]); added++; }
+  });
+  Logger.log('追加 ' + added + ' 件 / 上書き ' + updated + ' 件');
+}
+
 /* ---------- 案件の完了状況（書き込み） ----------
  * 画面のプルダウンから変更 → doPost → 「状態」タブに保存（A:キー / B:状態 / C:更新日時）。
  * URLを知っている人は誰でも変更できる（パスコードなし）。
