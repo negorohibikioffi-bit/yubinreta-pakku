@@ -25,35 +25,35 @@
          border-bottom:1px solid var(--line);animation:drop .6s var(--ease) both}
   .brand{display:flex;align-items:center;gap:12px}
   .logo{width:48px;height:48px;object-fit:contain;animation:pulse 2.6s ease-in-out infinite}
-  .nav{margin-left:auto;color:var(--g);text-decoration:none;border:1px solid var(--line);padding:8px 11px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;transition:transform .25s var(--ease),box-shadow .25s}
+  .nav{margin-left:auto;flex:none;color:var(--g);text-decoration:none;border:1px solid var(--line);padding:8px 11px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;transition:transform .25s var(--ease),box-shadow .25s}
   .nav:hover{box-shadow:var(--glow)} .nav:active{transform:scale(.93)}
-  h1{font-size:18px;margin:0;color:var(--g);letter-spacing:.06em;text-shadow:0 0 10px rgba(217,182,106,.6);animation:flick 6s infinite}
+  h1{font-size:17px;margin:0;color:var(--g);letter-spacing:.04em;white-space:nowrap;text-shadow:0 0 10px rgba(217,182,106,.6);animation:flick 6s infinite}
   h1 small{display:block;font-size:10px;color:var(--sub);font-weight:500;letter-spacing:.3em;text-shadow:none;margin-top:2px}
   h1 small::after{content:"_";color:var(--g);animation:blink 1s steps(1) infinite}
   .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none;border:1px solid var(--line);background:rgba(217,182,106,.04);color:var(--ink);padding:8px 14px;border-radius:8px;font:600 13px inherit;font-family:inherit;
+  .chip{flex:none;border:1px solid var(--line);background:rgba(217,182,106,.04);color:var(--ink);padding:10px 17px;border-radius:10px;font:600 15px inherit;font-family:inherit;
         cursor:pointer;transition:transform .25s var(--ease),background .25s,color .25s,box-shadow .25s}
   .chip:active{transform:scale(.92)}
   .chip.on{background:var(--g);color:#1a1405;border-color:var(--g);box-shadow:var(--glow);transform:translateY(-1px)}
-  .chip i{font-style:normal;opacity:.6;margin-left:6px;font-size:11px}
+  .chip i{font-style:normal;opacity:.6;margin-left:6px;font-size:12px}
   main{max-width:720px;margin:0 auto;padding:6px 14px 40px}
-  .search{width:100%;margin:10px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font:15px inherit;font-family:inherit;color:var(--ink);
+  .search{width:100%;margin:10px 0 12px;padding:15px 16px;border:1px solid var(--line);border-radius:12px;font:17px inherit;font-family:inherit;color:var(--ink);
           background:rgba(0,0,0,.45);outline:none;transition:box-shadow .2s,border-color .2s}
   .search::placeholder{color:var(--sub)}
   .search:focus{border-color:var(--g);box-shadow:var(--glow)}
-  .month{font-size:12px;font-weight:700;color:var(--g);letter-spacing:.18em;margin:20px 4px 8px;text-shadow:0 0 8px rgba(217,182,106,.5)}
+  .month{font-size:14px;font-weight:700;color:var(--g);letter-spacing:.18em;margin:20px 4px 8px;text-shadow:0 0 8px rgba(217,182,106,.5)}
   .month::before{content:"> "}
   .case{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);backdrop-filter:blur(4px);
-        padding:15px;border-radius:14px;margin-bottom:10px;cursor:pointer;font:inherit;color:inherit;
+        padding:20px 16px;border-radius:16px;margin-bottom:12px;cursor:pointer;font:inherit;color:inherit;
         opacity:0;animation:rise .55s var(--ease) forwards;animation-delay:calc(var(--i)*55ms);
         transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
   .case:hover{transform:translateY(-3px);border-color:var(--g);box-shadow:var(--glow)}
   .case:active{transform:scale(.97)}
-  .case .ic{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);color:var(--g);display:grid;place-items:center;font-size:19px;flex:none;background:rgba(217,182,106,.06)}
+  .case .ic{width:50px;height:50px;border-radius:12px;border:1px solid var(--line);color:var(--g);display:grid;place-items:center;font-size:22px;flex:none;background:rgba(217,182,106,.06)}
   .case .t{flex:1;min-width:0}
-  .case .n{font-weight:700;font-size:15px;line-height:1.35}
-  .case .s{font-size:11px;color:var(--sub);margin-top:4px;letter-spacing:.05em}
+  .case .n{font-weight:800;font-size:18px;line-height:1.35}
+  .case .s{font-size:13px;color:var(--sub);margin-top:4px;letter-spacing:.05em}
   .case .go{color:var(--sub);font-size:22px;transition:transform .25s var(--ease),color .25s}
   .case:hover .go{transform:translateX(5px);color:var(--g)}
   .empty{text-align:center;color:var(--sub);padding:50px 0;animation:rise .5s both}
@@ -65,28 +65,40 @@
          padding:10px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .5s var(--ease)}
   .sheet.on{transform:none}
   .grab{width:44px;height:4px;border-radius:9px;background:var(--g2);opacity:.6;margin:2px auto 14px}
-  .sheet h2{font-size:17px;margin:0 2px 2px;color:var(--g);text-shadow:0 0 10px rgba(217,182,106,.45)}
-  .sheet .sub{font-size:11px;color:var(--sub);margin:0 2px 16px;letter-spacing:.12em}
+  .sheet h2{font-size:21px;margin:0 2px 2px;color:var(--g);text-shadow:0 0 10px rgba(217,182,106,.45)}
+  .sheet .sub{font-size:13px;color:var(--sub);margin:0 2px 16px;letter-spacing:.12em}
   .ent{border:1px solid var(--line);background:rgba(217,182,106,.04);border-radius:16px;padding:18px;margin-bottom:12px;
        opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:calc(var(--i)*110ms + 120ms)}
-  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--g);border:1px solid var(--g);padding:3px 10px;border-radius:6px}
-  .route{font-size:23px;font-weight:800;line-height:1.35;margin:14px 0 10px;color:#fff;text-shadow:0 0 14px rgba(217,182,106,.35)}
+  .tag{display:inline-block;font-size:14px;font-weight:700;letter-spacing:.1em;color:var(--g);border:1px solid var(--g);padding:3px 10px;border-radius:6px}
+  .route{font-size:clamp(27px,7.6vw,38px);font-weight:800;line-height:1.3;margin:16px 0 12px;color:#fff;text-shadow:0 0 14px rgba(217,182,106,.35)}
   .route .arr{color:var(--g);display:inline-block;animation:nudge 1.6s ease-in-out infinite}
-  .route .d{display:block;font-size:18px;font-weight:800;color:var(--g);margin-top:2px}
-  .numrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .num{font-size:21px;font-weight:700;letter-spacing:.05em;flex:1;min-width:0;white-space:nowrap;color:var(--ink)}
-  .copy{position:relative;min-width:116px;white-space:nowrap;border:1px solid var(--g);background:transparent;color:var(--g);border-radius:10px;padding:12px 18px;
-        font:700 14px inherit;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),background .25s,color .25s,box-shadow .25s}
+  .route .d{display:block;font-size:clamp(22px,6vw,28px);font-weight:800;color:var(--g);margin-top:2px}
+  .numrow{display:flex;flex-direction:column;gap:12px}
+  .num{font-size:clamp(26px,8.2vw,40px);font-weight:800;letter-spacing:.04em;white-space:nowrap;color:#fff;text-shadow:0 0 16px rgba(217,182,106,.45)}
+  .copy{position:relative;width:100%;white-space:nowrap;border:1px solid var(--g);background:transparent;color:var(--g);border-radius:10px;padding:16px 18px;
+        font:800 17px inherit;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),background .25s,color .25s,box-shadow .25s}
   .copy:hover{background:rgba(217,182,106,.12);box-shadow:var(--glow)}
   .copy:active{transform:scale(.9)}
   .copy.ok{background:var(--g);color:#1a1405;box-shadow:var(--glow);animation:pop .45s var(--ease)}
-  .link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;padding:16px;border-radius:14px;background:var(--g);color:#1a1405;text-decoration:none;
-        font-weight:800;font-size:15px;box-shadow:var(--glow);transition:transform .25s var(--ease);opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:420ms}
+  .link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;padding:20px;border-radius:16px;background:var(--g);color:#1a1405;text-decoration:none;
+        font-weight:800;font-size:18px;box-shadow:var(--glow);transition:transform .25s var(--ease);opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:420ms}
   .link:active{transform:scale(.96)}
-  .hint{text-align:center;font-size:11px;color:var(--sub);margin-top:10px;letter-spacing:.08em}
+  .hint{text-align:center;font-size:13px;color:var(--sub);margin-top:10px;letter-spacing:.08em}
   .spark{position:fixed;pointer-events:none;z-index:30;color:var(--g);font-size:14px;font-weight:800;text-shadow:0 0 8px var(--g);animation:spark .8s ease-out forwards}
   footer{text-align:center;font-size:10px;color:var(--sub);padding:10px 0 24px;letter-spacing:.12em}
 
+
+  .wipe{position:fixed;inset:0;z-index:100;pointer-events:none;background:#0a0805;transform:translateY(-101%);display:grid;place-items:center}
+  .wipe::before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--g);box-shadow:0 0 26px 6px rgba(217,182,106,.8)}
+  .wipe img{width:84px;opacity:0;filter:drop-shadow(0 0 14px rgba(217,182,106,.8))}
+  .wipe.cover{animation:wcover .38s cubic-bezier(.7,0,.3,1) forwards}
+  .wipe.cover img{animation:wlogo .38s ease forwards}
+  .wipe.reveal{transform:none;animation:wreveal .5s cubic-bezier(.7,0,.3,1) forwards}
+  @keyframes wcover{to{transform:none}}
+  @keyframes wreveal{to{transform:translateY(101%)}}
+  @keyframes wlogo{to{opacity:1;transform:scale(1.08)}}
+  #list.leave{animation:leave .16s ease-in forwards}
+  @keyframes leave{to{opacity:0;transform:translateY(-10px);filter:blur(4px)}}
   @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes drop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
   @keyframes pulse{0%,100%{filter:drop-shadow(0 0 4px rgba(217,182,106,.35))}50%{filter:drop-shadow(0 0 14px rgba(240,212,138,.95))}}
@@ -100,8 +112,9 @@
 </head>
 <body>
 <canvas id="rain"></canvas>
+<div class="wipe" id="wipe"><img src="logo.png" alt=""></div>
 <header>
-  <div class="brand"><img class="logo" src="logo.png" alt="AXIA JAPAN"><h1>LETTERPACK TRACKER<small>AXIA JAPAN</small></h1><a class="nav" href="zipcode.html">〒 住所検索</a></div>
+  <div class="brand"><img class="logo" src="logo.png" alt="AXIA JAPAN"><h1>LETTERPACK TRACKER<small>AXIA JAPAN</small></h1><a class="nav" href="zipcode.html" data-wipe>〒 住所検索</a></div>
   <div class="chips" id="chips"></div>
 </header>
 <main>
@@ -183,7 +196,7 @@
     navigator.vibrate?.(15);
   }
 
-  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; month = b.dataset.m; renderChips(); renderList(); });
+  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; month = b.dataset.m; renderChips(); const L = $("list"); L.classList.add("leave"); setTimeout(() => { L.classList.remove("leave"); renderList(); }, 160); });
   $("q").addEventListener("input", renderList);
   $("list").addEventListener("click", e => { const b = e.target.closest(".case"); if(b) openCase(b.dataset.id); });
   $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
@@ -210,6 +223,18 @@
   })();
 
   renderChips(); renderList();
+
+  // 画面切り替え演出（金のワイプ）
+  (() => {
+    const w = document.getElementById("wipe");
+    if (sessionStorage.getItem("wipe")) { sessionStorage.removeItem("wipe"); w.classList.add("reveal"); }
+    document.addEventListener("click", e => {
+      const a = e.target.closest("a[data-wipe]"); if (!a) return;
+      e.preventDefault(); sessionStorage.setItem("wipe", "1"); w.classList.add("cover");
+      setTimeout(() => location.href = a.href, 380);
+    });
+    addEventListener("pageshow", e => { if (e.persisted) { w.classList.remove("cover"); sessionStorage.removeItem("wipe"); } });
+  })();
 })();
 </script>
 </body>

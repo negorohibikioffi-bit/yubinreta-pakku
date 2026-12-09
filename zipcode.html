@@ -17,30 +17,40 @@
   header,main{position:relative;z-index:2}
   header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.92),rgba(10,8,5,.7));backdrop-filter:blur(10px);padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;animation:drop .6s var(--ease) both}
   .logo{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(217,182,106,.55))}
-  h1{font-size:17px;margin:0;color:var(--g);letter-spacing:.06em;text-shadow:0 0 10px rgba(217,182,106,.6);flex:1}
+  h1{font-size:20px;margin:0;color:var(--g);letter-spacing:.06em;text-shadow:0 0 10px rgba(217,182,106,.6);flex:1}
   h1 small{display:block;font-size:10px;color:var(--sub);font-weight:500;letter-spacing:.25em;text-shadow:none;margin-top:2px}
-  .back{color:var(--g);text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;transition:transform .25s var(--ease),box-shadow .25s}
+  .back{color:var(--g);text-decoration:none;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:15px;font-weight:700;transition:transform .25s var(--ease),box-shadow .25s}
   .back:hover{box-shadow:var(--glow)} .back:active{transform:scale(.93)}
   main{max-width:720px;margin:0 auto;padding:14px 14px 50px}
-  .lead{color:var(--sub);font-size:12px;margin:4px 2px 12px;letter-spacing:.04em}
-  textarea{width:100%;min-height:100px;resize:vertical;padding:13px 14px;font:15px/1.6 inherit;font-family:inherit;color:var(--ink);background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;outline:none;transition:box-shadow .2s,border-color .2s}
+  .lead{color:var(--sub);font-size:14px;margin:4px 2px 12px;letter-spacing:.04em}
+  textarea{width:100%;min-height:120px;resize:vertical;padding:15px 16px;font:18px/1.6 inherit;font-family:inherit;color:var(--ink);background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;outline:none;transition:box-shadow .2s,border-color .2s}
   textarea::placeholder{color:var(--sub)}
   textarea:focus{border-color:var(--g);box-shadow:var(--glow)}
   .bar{display:flex;gap:8px;align-items:center;margin:10px 0 16px;flex-wrap:wrap}
-  #status{flex:1;min-width:160px;color:var(--sub);font-size:11px;letter-spacing:.05em}
-  button{font:700 13px inherit;font-family:inherit;border:1px solid var(--g);background:transparent;color:var(--g);border-radius:10px;padding:9px 14px;cursor:pointer;transition:transform .2s var(--ease),background .25s,color .25s,box-shadow .25s}
+  #status{flex:1;min-width:160px;color:var(--sub);font-size:12px;letter-spacing:.05em}
+  button{font:800 16px inherit;font-family:inherit;border:1px solid var(--g);background:transparent;color:var(--g);border-radius:12px;padding:13px 18px;cursor:pointer;transition:transform .2s var(--ease),background .25s,color .25s,box-shadow .25s}
   button:hover{background:rgba(217,182,106,.12);box-shadow:var(--glow)} button:active{transform:scale(.92)}
   button.pri{background:var(--g);color:#1a1405}
   button.ok{background:var(--g);color:#1a1405;animation:pop .45s var(--ease)}
   .res{border:1px solid var(--line);background:var(--card);backdrop-filter:blur(4px);border-radius:16px;padding:14px 16px;margin-bottom:12px;opacity:0;animation:rise .5s var(--ease) forwards}
-  .q{color:var(--sub);font-size:12px;word-break:break-all;margin-bottom:6px}
+  .q{color:var(--sub);font-size:14px;word-break:break-all;margin-bottom:6px}
   .cand{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
   .cand:first-of-type{border-top:0}
-  .zip{font-size:27px;font-weight:800;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px rgba(217,182,106,.4);min-width:150px}
-  .addr{flex:1;min-width:170px;font-size:14px}
-  .note{border:1px solid rgba(255,180,80,.4);color:#ffc57a;font-size:12px;border-radius:8px;padding:7px 10px;margin-top:8px;background:rgba(255,160,40,.07)}
-  .none{color:#ffc57a;font-size:13px}
+  .zip{font-size:clamp(38px,11vw,54px);font-weight:800;letter-spacing:.05em;color:#fff;text-shadow:0 0 18px rgba(217,182,106,.5);width:100%}
+  .addr{flex:1;min-width:170px;font-size:17px;font-weight:700}
+  .note{border:1px solid rgba(255,180,80,.4);color:#ffc57a;font-size:14px;border-radius:8px;padding:7px 10px;margin-top:8px;background:rgba(255,160,40,.07)}
+  .none{color:#ffc57a;font-size:15px}
   .foot{color:var(--sub);font-size:11px;margin-top:22px;line-height:1.7}
+
+  .wipe{position:fixed;inset:0;z-index:100;pointer-events:none;background:#0a0805;transform:translateY(-101%);display:grid;place-items:center}
+  .wipe::before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--g);box-shadow:0 0 26px 6px rgba(217,182,106,.8)}
+  .wipe img{width:84px;opacity:0;filter:drop-shadow(0 0 14px rgba(217,182,106,.8))}
+  .wipe.cover{animation:wcover .38s cubic-bezier(.7,0,.3,1) forwards}
+  .wipe.cover img{animation:wlogo .38s ease forwards}
+  .wipe.reveal{transform:none;animation:wreveal .5s cubic-bezier(.7,0,.3,1) forwards}
+  @keyframes wcover{to{transform:none}}
+  @keyframes wreveal{to{transform:translateY(101%)}}
+  @keyframes wlogo{to{opacity:1;transform:scale(1.08)}}
   @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes drop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
   @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
@@ -49,10 +59,11 @@
 </head>
 <body>
 <canvas id="rain"></canvas>
+<div class="wipe" id="wipe"><img src="logo.png" alt=""></div>
 <header>
   <img class="logo" src="logo.png" alt="AXIA JAPAN">
   <h1>ADDRESS → ZIP<small>住所から郵便番号</small></h1>
-  <a class="back" href="./">‹ 追跡</a>
+  <a class="back" href="./" data-wipe>‹ 追跡</a>
 </header>
 <main>
   <p class="lead">住所を入力すると郵便番号が出ます。1行に1住所で、複数まとめて貼り付けもOK。都道府県は省略可。</p>
@@ -160,6 +171,18 @@
     },60);
   })();
   load();
+
+  // 画面切り替え演出（金のワイプ）
+  (() => {
+    const w = document.getElementById("wipe");
+    if (sessionStorage.getItem("wipe")) { sessionStorage.removeItem("wipe"); w.classList.add("reveal"); }
+    document.addEventListener("click", e => {
+      const a = e.target.closest("a[data-wipe]"); if (!a) return;
+      e.preventDefault(); sessionStorage.setItem("wipe", "1"); w.classList.add("cover");
+      setTimeout(() => location.href = a.href, 380);
+    });
+    addEventListener("pageshow", e => { if (e.persisted) { w.classList.remove("cover"); sessionStorage.removeItem("wipe"); } });
+  })();
 })();
 </script>
 </body>
