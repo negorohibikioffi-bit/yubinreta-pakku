@@ -219,6 +219,7 @@ function buildPayload(sheets, showFull, statusMap, regMap) {
       else if (t === '物件名') col.name = c;
       else if (t === '号室') col.room = c;
       else if (t.indexOf('担当') === 0) col.staff = c;
+      else if (t.indexOf('金融機関') === 0) col.bank = c;
       groups.push({ label: text(top[c]), start: c });
     }
     groups.forEach(function (g, i) { g.end = (i + 1 < groups.length ? groups[i + 1].start : width) - 1; });
@@ -281,7 +282,8 @@ function buildPayload(sheets, showFull, statusMap, regMap) {
         id: sh.name + '|' + (r + 1), key: key, status: (statusMap && statusMap[key]) || '', sub: subSt, name: cname,
         settlement: settlement, settleDate: sd,
         customer: col.cust !== undefined ? maskName(row[col.cust], showFull) : '',
-        staff: col.staff !== undefined ? text(row[col.staff]) : '', entries: entries
+        staff: col.staff !== undefined ? text(row[col.staff]) : '',
+        bank: col.bank !== undefined ? text(row[col.bank]) : '', entries: entries
       });
     }
   });
