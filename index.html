@@ -407,18 +407,28 @@
     const sel = e.target.closest("select[data-status]"); if (!sel) return;
     const c = D.cases.find(x => x.id === curId); if (!c) return;
     const skey = sel.dataset.skey || "", val = sel.value, prev = subOf(c, skey);
-    const apply = v => {
-      setLocal(c, skey, v); refreshBody();
+    // 発送が「完了」になったら、返送用が未完了のときだけ自動で「お客様保有」にする（返送用はお客様の手元にあるため）
+    const changes = [[skey, val, prev]];
+    if (/\|send$/.test(skey) && val === "complete") {
+      const rk = skey.replace(/send$/, "return"), rp = subOf(c, rk);
+      if (!rp || rp === "todo") changes.push([rk, "customer", rp]);
+    }
+    const apply = list => {
+      list.forEach(([k, v]) => setLocal(c, k, v)); refreshBody();
       $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", caseSt(c) === "trouble");
       renderList();
     };
-    apply(val); toast("保存中…");
+    apply(changes.map(([k, v]) => [k, v])); toast("保存中…");
+    const done = [];
     try {
-      const r = await post({action: "setStatus", key: skey ? `${c.key}|${skey}` : c.key, status: val});
-      if (!r.ok) throw new Error(r.error);
-      patchCache(c, skey, val); toast(val ? `「${stLabel(val, true)}」に更新しました` : "未完了に戻しました");
+      for (const [k, v] of changes) {
+        const r = await post({action: "setStatus", key: `${c.key}|${k}`, status: v});
+        if (!r.ok) throw new Error(r.error);
+        patchCache(c, k, v); done.push([k, v]);
+      }
+      toast(changes.length > 1 ? "発送を完了にし、返送用をお客様保有にしました" : (val ? `「${stLabel(val, true)}」に更新しました` : "未完了に戻しました"));
     } catch (err) {
-      apply(prev);
+      apply(changes.filter(([k]) => !done.some(([dk]) => dk === k)).map(([k, , p]) => [k, p]));
       toast(String(err.message) === "unknown-case" ? "保存できませんでした（GASの再デプロイを確認）" : "保存できませんでした（通信かGASの再デプロイを確認）", true);
     }
   });
