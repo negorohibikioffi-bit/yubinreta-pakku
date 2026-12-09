@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レターパック追跡管理</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1f2933; --sub:#6b7785; --line:#e2e6ea; --accent:#c8102e; --ok:#1a7f4b; --warn:#b26a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--accent); color:#fff; padding:14px 16px; font-weight:700; font-size:18px; }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  form .full { grid-column:1/-1; }
+  label { display:block; font-size:12px; color:var(--sub); margin-bottom:3px; }
+  input, select, textarea { width:100%; padding:9px; border:1px solid var(--line); border-radius:6px; font-size:15px; font-family:inherit; }
+  button { padding:9px 14px; border:0; border-radius:6px; font-size:14px; cursor:pointer; background:var(--accent); color:#fff; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  button.small { padding:5px 9px; font-size:12px; }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .toolbar input, .toolbar select { width:auto; flex:1; min-width:120px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; }
+  .num { font-family:ui-monospace,Menlo,monospace; font-size:17px; font-weight:700; letter-spacing:.5px; }
+  .meta { color:var(--sub); font-size:13px; margin-top:3px; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:#eef0f3; margin-left:6px; vertical-align:middle; }
+  .badge.sent { background:#fff3dc; color:var(--warn); }
+  .badge.done { background:#dff3e7; color:var(--ok); }
+  .actions { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .err { color:var(--accent); font-size:12px; min-height:16px; }
+  .empty { color:var(--sub); text-align:center; padding:20px; }
+  .count { color:var(--sub); font-size:13px; margin:8px 0 0; }
+</style>
+</head>
+<body>
+<header>📮 レターパック追跡管理</header>
+<main>
+
+  <section class="card">
+    <form id="form">
+      <div class="full">
+        <label>追跡番号（12桁・ハイフン/空白は自動除去）</label>
+        <input id="tn" inputmode="numeric" placeholder="1234-5678-9012" required>
+        <div class="err" id="err"></div>
+      </div>
+      <div><label>種別</label>
+        <select id="kind"><option>レターパックプラス（赤）</option><option>レターパックライト（青）</option></select></div>
+      <div><label>発送日</label><input id="date" type="date" required></div>
+      <div><label>宛先（会社・氏名）</label><input id="to" placeholder="例：○○司法書士事務所" required></div>
+      <div><label>宛先区分</label>
+        <select id="role"><option>売主（業者）</option><option>買主</option><option>司法書士</option><option>金融機関</option><option>管理会社</option><option>その他</option></select></div>
+      <div class="full"><label>物件・案件名</label><input id="prop" placeholder="例：港区○○ 1棟マンション"></div>
+      <div class="full"><label>内容（書類）</label><input id="content" placeholder="例：売買契約書原本、登記原因証明情報"></div>
+      <div class="full"><label>メモ</label><textarea id="memo" rows="2"></textarea></div>
+      <div class="full"><button type="submit">登録する</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <input id="q" type="search" placeholder="番号・宛先・物件・内容で検索">
+      <select id="filter">
+        <option value="">すべて</option>
+        <option value="sent">配達待ち</option>
+        <option value="done">配達完了</option>
+      </select>
+      <button class="ghost small" id="exportBtn">CSV出力</button>
+      <button class="ghost small" id="importBtn">CSV取込</button>
+      <input id="importFile" type="file" accept=".csv" hidden>
+    </div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </section>
+
+</main>
+<script>
+(() => {
+  const KEY = "letterpack-tracker-v1";
+  const $ = id => document.getElementById(id);
+  let items = JSON.parse(localStorage.getItem(KEY) || "[]");
+  const save = () => localStorage.setItem(KEY, JSON.stringify(items));
+  const fmt = n => n.replace(/(\d{4})(\d{4})(\d{4})/, "$1-$2-$3");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const trackUrl = n => "https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1=" + n + "&locale=ja";
+  const normalize = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, "");
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+  $("date").value = today();
+
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const n = normalize($("tn").value);
+    if (n.length !== 12) { $("err").textContent = "追跡番号は12桁の数字です（現在 " + n.length + " 桁）"; return; }
+    if (items.some(i => i.number === n)) { $("err").textContent = "この追跡番号は登録済みです"; return; }
+    $("err").textContent = "";
+    items.unshift({
+      id: Date.now().toString(36), number: n, kind: $("kind").value, date: $("date").value,
+      to: $("to").value.trim(), role: $("role").value, prop: $("prop").value.trim(),
+      content: $("content").value.trim(), memo: $("memo").value.trim(), status: "sent"
+    });
+    save(); render();
+    ["tn","to","prop","content","memo"].forEach(k => $(k).value = "");
+    $("tn").focus();
+  });
+
+  function render() {
+    const q = $("q").value.trim().toLowerCase(), f = $("filter").value;
+    const rows = items.filter(i =>
+      (!f || i.status === f) &&
+      (!q || [i.number, fmt(i.number), i.to, i.prop, i.content, i.memo, i.role].join(" ").toLowerCase().includes(q)));
+    $("count").textContent = rows.length + " 件（全 " + items.length + " 件／配達待ち " + items.filter(i => i.status === "sent").length + " 件）";
+    $("list").innerHTML = rows.length ? rows.map(i => `
+      <div class="item" data-id="${i.id}">
+        <div><span class="num">${fmt(i.number)}</span>
+          <span class="badge ${i.status}">${i.status === "done" ? "配達完了" : "配達待ち"}</span>
+          <span class="badge">${esc(i.kind)}</span></div>
+        <div class="meta">${esc(i.date)} ／ ${esc(i.to)}（${esc(i.role)}）</div>
+        ${i.prop ? `<div class="meta">物件：${esc(i.prop)}</div>` : ""}
+        ${i.content ? `<div class="meta">内容：${esc(i.content)}</div>` : ""}
+        ${i.memo ? `<div class="meta">メモ：${esc(i.memo)}</div>` : ""}
+        <div class="actions">
+          <a href="${trackUrl(i.number)}" target="_blank" rel="noopener"><button class="small" type="button">日本郵便で追跡</button></a>
+          <button class="ghost small" data-act="copy" type="button">番号コピー</button>
+          <button class="ghost small" data-act="toggle" type="button">${i.status === "done" ? "配達待ちに戻す" : "配達完了にする"}</button>
+          <button class="ghost small" data-act="del" type="button">削除</button>
+        </div>
+      </div>`).join("") : `<div class="empty">該当するレターパックはありません</div>`;
+  }
+
+  $("list").addEventListener("click", e => {
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const id = b.closest(".item").dataset.id, it = items.find(x => x.id === id);
+    if (b.dataset.act === "copy") navigator.clipboard?.writeText(it.number);
+    if (b.dataset.act === "toggle") { it.status = it.status === "done" ? "sent" : "done"; save(); render(); }
+    if (b.dataset.act === "del" && confirm(fmt(it.number) + " を削除しますか？")) { items = items.filter(x => x.id !== id); save(); render(); }
+  });
+  $("q").addEventListener("input", render);
+  $("filter").addEventListener("change", render);
+
+  // CSV
+  const cols = ["number","kind","date","to","role","prop","content","memo","status"];
+  const head = ["追跡番号","種別","発送日","宛先","宛先区分","物件・案件","内容","メモ","状態(sent/done)"];
+  const csvCell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  $("exportBtn").onclick = () => {
+    const body = [head, ...items.map(i => cols.map(c => i[c]))].map(r => r.map(csvCell).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + body], {type:"text/csv"}));
+    a.download = "letterpack_" + today() + ".csv"; a.click();
+  };
+  function parseCsv(t) {
+    const rows = []; let r = [], c = "", q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i+1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ",") { r.push(c); c = ""; }
+      else if (ch === "\n") { r.push(c); rows.push(r); r = []; c = ""; }
+      else if (ch !== "\r") c += ch;
+    }
+    if (c || r.length) { r.push(c); rows.push(r); }
+    return rows;
+  }
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const rows = parseCsv((await file.text()).replace(/^﻿/, "")).slice(1);
+    let added = 0;
+    rows.forEach(r => {
+      const o = {}; cols.forEach((c, k) => o[c] = r[k] ?? "");
+      o.number = normalize(o.number);
+      if (o.number.length !== 12 || items.some(i => i.number === o.number)) return;
+      o.status = o.status === "done" ? "done" : "sent";
+      o.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      items.push(o); added++;
+    });
+    save(); render(); alert(added + " 件取り込みました"); e.target.value = "";
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
