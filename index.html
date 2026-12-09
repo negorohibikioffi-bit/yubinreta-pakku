@@ -181,6 +181,18 @@
   .st{display:inline-block;margin:0 8px 4px 0;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;letter-spacing:.04em;border:1px dashed var(--line);color:var(--sub)}
   .st.ok{border:1px solid var(--g);color:var(--g);background:rgba(217,182,106,.1)}
   .ent.ph{border-style:dashed;background:transparent}
+
+  .ent{position:relative}
+  .mseal{position:absolute;top:12px;right:12px;--sz:46px}
+  .mseal span{width:var(--sz);height:var(--sz);font-size:20px}
+  .mseal.big{position:static;flex:none;width:64px;display:grid;place-items:center}
+  .mseal.big span{width:56px;height:56px;font-size:26px}
+  .mseal.inl{position:static;margin-left:auto;--sz:40px}
+  .mseal.inl span{width:40px;height:40px;font-size:18px}
+  .stsel.mini{margin:12px 0 4px}
+  .stsel.mini select{padding:12px 40px 12px 14px;font-size:16px;border-radius:12px}
+  .pk.st-trouble,.ent.st-trouble{border:2px solid #ffb800;background:repeating-linear-gradient(135deg,rgba(255,184,0,.16) 0 14px,rgba(255,59,48,.16) 14px 28px),var(--card)}
+  #sbody.still .ent,#sbody.still .pk,#sbody.still .link,#sbody.still .bn{animation:none;opacity:1}
   .crumb{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:11px 16px;border-radius:99px;border:1px solid var(--g);background:transparent;color:var(--g);font:800 15px inherit;font-family:inherit;cursor:pointer}
   .crumb:active{transform:scale(.94);background:rgba(217,182,106,.12)}
   .catline{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:21px;font-weight:900;color:#fff;letter-spacing:.06em}
@@ -238,7 +250,8 @@
   const post = body => fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}).then(r => r.json());
   let toastT; const toast = (t, err) => { const el = $("toast"); el.textContent = t; el.className = "toast on" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); };
   const seal = c => STAMPED.includes(c.status) ? `<div class="ic seal s-${c.status}"><span>${ST[c.status][1]}</span></div>` : `<div class="ic">▣</div>`;
-  const flag = c => FLAGGED.includes(c.status) ? `<div class="flag f-${c.status}">${ST[c.status][0]}</div>` : "";
+  const flag = c => FLAGGED.includes(c.status) ? `<div class="flag f-${c.status}">${ST[c.status][0]}</div>`
+    : (Object.values(c.sub || {}).includes("trouble") ? `<div class="flag f-trouble">⚠ 異常あり</div>` : "");
   function stHead(c){
     const st = c.status || "";
     let h = "";
@@ -248,7 +261,14 @@
     else if (st && !FLAGGED.includes(st)) h += `<div class="info"><span class="pill"><em>完了状況</em>${ST[st][0]}</span></div>`;
     return h;
   }
-  const patchCache = (key, st) => { try { const c = JSON.parse(localStorage.getItem("lp-cache-v1") || "null"); if (c) { (c.data.cases || []).forEach(x => { if (x.key === key) x.status = st; }); localStorage.setItem("lp-cache-v1", JSON.stringify(c)); } } catch {} };
+  // 3段階の状況: 案件(c.status) / 区分(c.sub["建物管理"]) / 発送・返送用(c.sub["建物管理|send"])
+  const LEAF_OPTS = ["todo","complete","customer","trouble"], MID_OPTS = ["todo","half","complete","customer","trouble"];
+  const stLabel = (st, leaf) => (leaf && st === "complete") ? "完了" : ST[st][0];
+  const subOf = (c, k) => (c.sub && c.sub[k]) || "";
+  const setLocal = (c, skey, val) => { if (skey) { c.sub = c.sub || {}; if (val) c.sub[skey] = val; else delete c.sub[skey]; } else c.status = val; };
+  const selHtml = (skey, st, leaf, label) => `<label class="stsel mini"><em>${label}</em><select data-status data-skey="${esc(skey)}">${[["","（未設定）"], ...(leaf ? LEAF_OPTS : MID_OPTS).map(k => [k, stLabel(k, leaf)])].map(([k,l]) => `<option value="${k}" ${k===st?"selected":""}>${l}</option>`).join("")}</select></label>`;
+  const miniSeal = (st, i) => st ? `<span class="seal s-${st} mseal" style="--i:${i||0}"><span>${ST[st][1]}</span></span>` : "";
+  const patchCache = (c, skey, val) => { try { const ca = JSON.parse(localStorage.getItem("lp-cache-v1") || "null"); if (ca) { (ca.data.cases || []).forEach(x => { if (x.key === c.key) { if (skey) { x.sub = x.sub || {}; if (val) x.sub[skey] = val; else delete x.sub[skey]; } else x.status = val; } }); localStorage.setItem("lp-cache-v1", JSON.stringify(ca)); } } catch {} };
   const monthLabel = m => { const [y,mm] = m.split("-"); return `${y}年${+mm}月`; };
   const TRACK_URL = "https://trackings.post.japanpost.jp/services/srv/search/input?locale=ja";
 
@@ -282,32 +302,46 @@
   let view = "picker", depth = 1, curCat = null;
   const BASE_CATS = ["建物管理", "賃貸管理"];
   const catsOf = c => [...BASE_CATS, ...new Set(c.entries.map(e => e.category).filter(x => !BASE_CATS.includes(x)))];   // 常に2つ縦に並べる。他の区分は後ろに追加
-  const entryHtml = (e, i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
-        ${e.kind === "return" ? '<span class="tag rt">↩ 返送用</span>' : '<span class="tag">発送</span>'}
+  const entryHtml = (e, i, c, skey) => {
+    const st = subOf(c, skey), kind = e.kind === "return" ? "return" : "send";
+    return `<div class="ent ${kind === 'return' ? 'ret' : ''} ${st === "trouble" ? "st-trouble" : ""}" style="--i:${i}">
+        ${miniSeal(st, i)}
+        ${kind === "return" ? '<span class="tag rt">↩ 返送用</span>' : '<span class="tag">発送</span>'}
+        ${canEdit() && c.key ? selHtml(skey, st, true, (kind === "return" ? "返送用" : "発送") + "の完了状況") : ""}
         <div class="route">${esc(who(e.from) || "宛先未入力")} <span class="arr">➡</span> ${esc(who(e.to) || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
         ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(who(e.ball))}</span>` : ""}</div>` : ""}
         ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
           <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`;
+  };
   function pickerHtml(c){
     return `<div class="pick-t">どちらを確認しますか？</div>` + catsOf(c).map((cat, i) => {
       const es = c.entries.filter(e => e.category === cat), has = k => es.some(e => (e.kind === "return" ? "return" : "send") === k && e.number);
-      const chip = (label, ok) => `<span class="st ${ok ? "ok" : ""}">${label} ${ok ? "✔" : "未登録"}</span>`;
-      return `<button class="pk" type="button" data-cat="${esc(cat)}" style="--i:${i}"><span class="bd">${esc(cat[0])}</span>
-        <span class="t2"><div class="nm">${esc(cat)}</div><div class="sm">${chip("発送", has("send"))}${chip("返送用", has("return"))}</div></span><span class="arrow">›</span></button>`;
+      const st = subOf(c, cat), chip = (label, ok) => `<span class="st ${ok ? "ok" : ""}">${label} ${ok ? "✔" : "未登録"}</span>`;
+      return `<button class="pk ${st === "trouble" ? "st-trouble" : ""}" type="button" data-cat="${esc(cat)}" style="--i:${i}">${st ? miniSeal(st, i).replace("mseal", "mseal big") : `<span class="bd">${esc(cat[0])}</span>`}
+        <span class="t2"><div class="nm">${esc(cat)}${FLAGGED.includes(st) || st === "half" || st === "todo" ? ` <span class="flag f-${st}" style="margin-left:6px;vertical-align:middle">${ST[st][0]}</span>` : ""}</div><div class="sm">${chip("発送", has("send"))}${chip("返送用", has("return"))}</div></span><span class="arrow">›</span></button>`;
     }).join("");
   }
   function catHtml(c, cat, withBack){
-    const es = c.entries.filter(e => e.category === cat);
+    const es = c.entries.filter(e => e.category === cat), cst = subOf(c, cat);
     const slot = (kind, label) => {
-      const found = es.filter(e => (e.kind === "return" ? "return" : "send") === kind);
-      return found.length ? found.map((e, n) => entryHtml(e, kind === "send" ? 0 : 1)).join("")
-        : `<div class="ent ph" style="--i:${kind === "send" ? 0 : 1}"><span class="tag ${kind === "return" ? "rt" : ""}">${kind === "return" ? "↩ " : ""}${label}</span><div class="nonum" style="margin-top:12px">${label}の追跡番号は 未登録</div></div>`;
+      const skey = `${cat}|${kind}`, found = es.filter(e => (e.kind === "return" ? "return" : "send") === kind), idx = kind === "send" ? 0 : 1;
+      if (found.length) return found.map(e => entryHtml(e, idx, c, skey)).join("");
+      const st = subOf(c, skey);
+      return `<div class="ent ph ${st === "trouble" ? "st-trouble" : ""}" style="--i:${idx}">${miniSeal(st, idx)}<span class="tag ${kind === "return" ? "rt" : ""}">${kind === "return" ? "↩ " : ""}${label}</span>
+        ${canEdit() && c.key ? selHtml(skey, st, true, label + "の完了状況") : ""}<div class="nonum" style="margin-top:12px">${label}の追跡番号は 未登録</div></div>`;
     };
     return (withBack ? `<button class="crumb" type="button" data-back>‹ 建物管理・賃貸管理を選び直す</button>` : "")
-      + `<div class="catline"><span class="bd">${esc(cat[0])}</span>${esc(cat)}</div>`
+      + `<div class="catline"><span class="bd">${esc(cat[0])}</span>${esc(cat)}${miniSeal(cst, 0).replace("mseal", "mseal inl")}</div>`
+      + (cst === "trouble" ? `<div class="bn trouble"><b>⚠ ${esc(cat)} 異常事態 ⚠</b></div>` : "")
+      + (canEdit() && c.key ? selHtml(cat, cst, false, `${cat}の完了状況`) : "")
       + slot("send", "発送") + slot("return", "返送用")
       + `<a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
       <div class="hint">番号をコピー → 照会ページに貼り付け</div>`;
+  }
+  function refreshBody(){   // 状況変更後、スクロール位置を保ったまま現在の画面を描き直す
+    const c = D.cases.find(x => x.id === curId); if (!c) return;
+    const y = $("sheet").scrollTop, b = $("sbody"); b.className = "still";
+    b.innerHTML = view === "cat" ? catHtml(c, curCat, true) : pickerHtml(c); $("sheet").scrollTop = y;
   }
   function showBody(html, dir){ const b = $("sbody"); b.className = dir || ""; b.innerHTML = html; void b.offsetWidth; if (dir) b.className = dir; $("sheet").scrollTop = 0; }
   function showPicker(dir){ const c = D.cases.find(x => x.id === curId); if (!c) return; view = "picker"; curCat = null; showBody(pickerHtml(c), dir); }
@@ -354,19 +388,24 @@
   $("list").addEventListener("click", e => { const b = e.target.closest(".case"); if(b) openCase(b.dataset.id); });
   $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
 
-  // 完了状況の変更（誰でも可）
+  // 完了状況の変更（誰でも可）。案件 / 区分 / 発送・返送用 のどの段階でも同じ処理
   $("sheet").addEventListener("change", async e => {
     const sel = e.target.closest("select[data-status]"); if (!sel) return;
     const c = D.cases.find(x => x.id === curId); if (!c) return;
-    const prev = c.status || "", val = sel.value;
-    c.status = val; $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", val === "trouble"); renderList(); toast("保存中…");
+    const skey = sel.dataset.skey || "", val = sel.value, prev = skey ? subOf(c, skey) : (c.status || "");
+    const apply = v => {
+      setLocal(c, skey, v);
+      if (skey) refreshBody(); else { $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", v === "trouble"); }
+      renderList();
+    };
+    apply(val); toast("保存中…");
     try {
-      const r = await post({action: "setStatus", key: c.key, status: val});
+      const r = await post({action: "setStatus", key: skey ? `${c.key}|${skey}` : c.key, status: val});
       if (!r.ok) throw new Error(r.error);
-      patchCache(c.key, val); toast(val ? `「${ST[val][0]}」に更新しました` : "未設定に戻しました");
+      patchCache(c, skey, val); toast(val ? `「${stLabel(val, skey.includes("|"))}」に更新しました` : "未設定に戻しました");
     } catch (err) {
-      c.status = prev; $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", prev === "trouble"); renderList();
-      toast(String(err.message) === "unknown-case" ? "この案件は見つかりませんでした（スプレッドシートの変更？）" : "保存できませんでした（通信かGASの再デプロイを確認）", true);
+      apply(prev);
+      toast(String(err.message) === "unknown-case" ? "保存できませんでした（GASの再デプロイを確認）" : "保存できませんでした（通信かGASの再デプロイを確認）", true);
     }
   });
   $("veil").addEventListener("click", close);

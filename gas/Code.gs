@@ -42,6 +42,10 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
  * 画面のプルダウンから変更 → doPost → 「状態」タブに保存（A:キー / B:状態 / C:更新日時）。
  * URLを知っている人は誰でも変更できる（パスコードなし）。
  * 悪用対策として、シートに実在する案件のキー以外は書き込まない。誤変更は「状態」タブの変更履歴から戻せる。
+ * 状況は3段階それぞれに付けられる（キーの形）:
+ *   案件         : 決済月|物件名 号室
+ *   建物管理など : 決済月|物件名 号室|建物管理
+ *   発送/返送用  : 決済月|物件名 号室|建物管理|send  /  …|return
  * 状態の値: complete=完全完了 / half=一つ完了 / todo=未完了 / customer=お客様保有 / trouble=異常事態 / 空=未設定
  */
 var STATUS_SHEET = '状態';
@@ -62,7 +66,7 @@ function doPost(e) {
     var req = JSON.parse(e.postData.contents), key = String(req.key || ''), st = String(req.status || '');
     if (req.action !== 'setStatus') out = { ok: false, error: 'bad-action' };
     else if (!key || (st && STATUSES.indexOf(st) < 0)) out = { ok: false, error: 'bad-request' };
-    else if (!validKeys_()[key]) out = { ok: false, error: 'unknown-case' };   // 実在する案件のみ
+    else if (!validKey_(key, validKeys_())) out = { ok: false, error: 'unknown-case' };   // 実在する案件のみ
     else { setStatus_(key, st); out = { ok: true }; }
   } catch (err) { out = { ok: false, error: 'exception' }; }
   return json_(out);
@@ -72,8 +76,19 @@ function validKeys_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), map = {};
   var sheets = ss.getSheets().filter(function (s) { return SHEET_NAME_RE.test(s.getName()); })
     .map(function (s) { return { name: s.getName(), values: s.getDataRange().getValues() }; });
-  buildPayload(sheets, false, {}).cases.forEach(function (c) { map[c.key] = true; });
+  buildPayload(sheets, false, {}).cases.forEach(function (c) { map[c.key] = c.entries.map(function (e) { return e.category; }); });
   return map;
+}
+
+/** 案件キー、またはそれに「|区分」「|区分|send/return」を足したキーだけを許可する */
+function validKey_(key, valid) {
+  var p = key.split('|');
+  if (p.length < 2 || p.length > 4) return false;
+  var cats = valid[p[0] + '|' + p[1]];
+  if (!cats) return false;
+  if (p.length === 2) return true;
+  if (['建物管理', '賃貸管理'].indexOf(p[2]) < 0 && cats.indexOf(p[2]) < 0) return false;
+  return p.length === 3 || p[3] === 'send' || p[3] === 'return';
 }
 
 function setStatus_(key, st) {
@@ -188,8 +203,10 @@ function buildPayload(sheets, showFull, statusMap) {
       if (!entries.length) { skipped++; continue; }
       var cname = room ? name + ' ' + room : name;
       var settlement = sd ? sd.slice(0, 7) : monthFromName, key = settlement + '|' + cname;   // 状態タブのキー
+      var subSt = {}, pre = key + '|';                     // 区分・発送/返送用ごとの状況
+      if (statusMap) for (var sk in statusMap) if (sk.indexOf(pre) === 0) subSt[sk.slice(pre.length)] = statusMap[sk];
       cases.push({
-        id: sh.name + '|' + (r + 1), key: key, status: (statusMap && statusMap[key]) || '', name: cname,
+        id: sh.name + '|' + (r + 1), key: key, status: (statusMap && statusMap[key]) || '', sub: subSt, name: cname,
         settlement: settlement, settleDate: sd,
         customer: col.cust !== undefined ? maskName(row[col.cust], showFull) : '',
         staff: col.staff !== undefined ? text(row[col.staff]) : '', entries: entries
