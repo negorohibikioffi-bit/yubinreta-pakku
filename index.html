@@ -312,7 +312,7 @@
       if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; }
       html += `<button class="case st-${caseSt(c)}" style="--i:${i++}" data-id="${esc(c.id)}">
         ${seal(c)}
-        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ 発送から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
+        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
         <div class="go">›</div></button>`;
     }
     $("list").innerHTML = html;
@@ -321,18 +321,24 @@
   let view = "picker", depth = 1, curCat = null;
   const BASE_CATS = ["建物管理", "賃貸管理"];
   const catsOf = c => [...BASE_CATS, ...new Set(c.entries.map(e => e.category).filter(x => !BASE_CATS.includes(x)))];   // 常に2つ縦に並べる。他の区分は後ろに追加
-  // 経過時間: 発送日から数える（1週間/2週間/1ヶ月/2ヶ月/3ヶ月の節目で色が変わる）。返送用は発送日を引き継ぐ
+  // 経過時間: 追跡番号を入れた日（GASが記録）から数える。記録がなければ発送日から。返送用は自分に記録がなければ発送側を引き継ぐ
   const AGES = [[90,"3ヶ月"],[60,"2ヶ月"],[30,"1ヶ月"],[14,"2週間"],[7,"1週間"]];
   const daysSince = d => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(d || ""); if (!m) return null; const n = new Date(); return Math.floor((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(+m[1], +m[2]-1, +m[3])) / 864e5); };
-  const baseDate = (c, e) => e.date || (c.entries.find(x => x.category === e.category && x.kind !== "return" && x.date) || {}).date || "";
+  const baseOf = (c, e) => {
+    const snd = e.kind === "return" ? c.entries.find(x => x.category === e.category && x.kind !== "return") || {} : {};
+    if (e.reg) return {d: e.reg, src: "登録"};
+    if (snd.reg) return {d: snd.reg, src: "登録"};
+    const d = e.date || snd.date; return d ? {d, src: "発送"} : null;
+  };
   const ageOf = (c, e) => {
-    const d = daysSince(baseDate(c, e)); if (d === null || d < 0) return null;
+    const b = baseOf(c, e); if (!b) return null;
+    const d = daysSince(b.d); if (d === null || d < 0) return null;
     const hit = AGES.find(([n]) => d >= n), lv = hit ? 5 - AGES.indexOf(hit) : 0;
-    return {d, lv, label: hit ? hit[1] : ""};
+    return {d, lv, label: hit ? hit[1] : "", src: b.src};
   };
   const entryDone = (c, e) => subOf(c, `${e.category}|${e.kind === "return" ? "return" : "send"}`) === "complete";
   const ageHtml = (c, e) => { if (entryDone(c, e) || !e.number) return ""; const a = ageOf(c, e); if (!a) return "";
-    return `<div class="age a${a.lv}">⏱ 発送から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>`; };
+    return `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>`; };
   const caseAge = c => { let best = null; c.entries.forEach(e => { if (entryDone(c, e) || !e.number) return; const a = ageOf(c, e); if (a && (!best || a.d > best.d)) best = a; }); return best; };
   const entryHtml = (e, i, c, skey) => {
     const st = subOf(c, skey), kind = e.kind === "return" ? "return" : "send";

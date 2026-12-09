@@ -33,10 +33,57 @@ function doGet() {
   var sheets = ss.getSheets()
     .filter(function (s) { return SHEET_NAME_RE.test(s.getName()); })
     .map(function (s) { return { name: s.getName(), values: s.getDataRange().getValues() }; });
-  return json_(buildPayload(sheets, SHOW_FULL_CUSTOMER, readStatuses_(ss)));
+  return json_(buildPayload(sheets, SHOW_FULL_CUSTOMER, readStatuses_(ss), readRegDates_(ss)));
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- 追跡番号を入れた日の記録 ----------
+ * 月別シートの「…追跡番号」列に12桁の番号を入力 → onEdit が「番号登録日」タブに日付を自動で書く（A:追跡番号 / B:登録日 / C:日時）。
+ * 同じ番号は最初の1回だけ記録（あとで書き換えても日付は変わらない）。アプリはこの日付から経過日数を数える。
+ * 記録がない番号（導入前から入っていたもの）は、これまでどおり発送日から数える。
+ * ※ 手で入力・貼り付けしたときに動く。動かない場合は、Apps Scriptの「トリガー」で onEdit（スプレッドシートから／編集時）を追加する。
+ */
+var REG_SHEET = '番号登録日';
+
+function readRegDates_(ss) {
+  var map = {}, sh = ss.getSheetByName(REG_SHEET);
+  if (!sh || sh.getLastRow() < 2) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    var n = toNumber(r[0]), d = r[1];
+    if (d instanceof Date) d = Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM-dd');
+    if (n && /^\d{4}-\d{2}-\d{2}/.test(String(d))) map[n] = String(d).slice(0, 10);
+  });
+  return map;
+}
+
+function onEdit(e) {
+  try {
+    var rg = e && e.range; if (!rg) return;
+    var sh = rg.getSheet(); if (!SHEET_NAME_RE.test(sh.getName())) return;
+    var nr = rg.getNumRows(), nc = rg.getNumColumns(); if (nr * nc > 500) return;
+    var hr = Math.min(6, sh.getLastRow());
+    var heads = sh.getRange(1, rg.getColumn(), hr, nc).getValues(), vals = rg.getValues(), nums = [], i, j, k;
+    for (j = 0; j < nc; j++) {
+      var isTrack = false;
+      for (k = 0; k < hr; k++) if (/追跡番号/.test(String(heads[k][j]))) isTrack = true;   // 見出しに「追跡番号」を含む列だけ
+      if (!isTrack) continue;
+      for (i = 0; i < nr; i++) { var n = toNumber(vals[i][j]); if (n && nums.indexOf(n) < 0) nums.push(n); }
+    }
+    if (!nums.length) return;
+    var ss = sh.getParent(), lock = null;
+    try { lock = LockService.getScriptLock(); lock.waitLock(5000); } catch (x) { lock = null; }
+    try {
+      var reg = ss.getSheetByName(REG_SHEET);
+      if (!reg) { reg = ss.insertSheet(REG_SHEET); reg.getRange(1, 1, 1, 3).setValues([['追跡番号', '登録日', '日時']]); reg.getRange('A:C').setNumberFormat('@'); }
+      var have = readRegDates_(ss), now = new Date();
+      nums.forEach(function (n) {
+        if (have[n]) return;
+        reg.appendRow([n, Utilities.formatDate(now, 'Asia/Tokyo', 'yyyy-MM-dd'), Utilities.formatDate(now, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss')]);
+      });
+    } finally { if (lock) { try { lock.releaseLock(); } catch (y) {} } }
+  } catch (err) { /* 記録の失敗で入力を邪魔しない */ }
+}
 
 /* ---------- 案件の完了状況（書き込み） ----------
  * 画面のプルダウンから変更 → doPost → 「状態」タブに保存（A:キー / B:状態 / C:更新日時）。
@@ -128,7 +175,7 @@ function maskName(v, full) {
   return full || !s ? s : s.split(/[\s　]+/)[0] + ' 様';
 }
 
-function buildPayload(sheets, showFull, statusMap) {
+function buildPayload(sheets, showFull, statusMap, regMap) {
   var cases = [], cats = [], skipped = 0;
   sheets.forEach(function (sh) {
     var nm = sh.name.match(SHEET_NAME_RE), year = nm ? nm[1] : '', monthFromName = nm ? nm[1] + '-' + pad(+nm[2]) : '';
@@ -197,8 +244,8 @@ function buildPayload(sheets, showFull, statusMap) {
         var rnum = f.ret !== undefined ? toNumber(row[f.ret]) : '',
             rto = f.retTo !== undefined ? text(row[f.retTo]) : '';
         // 宛先か追跡番号が入った区分だけ出す（発送日だけの行は出さない）
-        if (num || to) entries.push({ category: f.cat, kind: 'send', from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num });
-        if (rnum || rto) entries.push({ category: f.cat, kind: 'return', from: to, to: rto || '弊社', date: '', received: '', ball: '', number: rnum });  // 返送用: 宛先 ➡ 返送用宛先(既定:弊社)
+        if (num || to) entries.push({ category: f.cat, kind: 'send', from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num, reg: (num && regMap && regMap[num]) || '' });
+        if (rnum || rto) entries.push({ category: f.cat, kind: 'return', from: to, to: rto || '弊社', date: '', received: '', ball: '', number: rnum, reg: (rnum && regMap && regMap[rnum]) || '' });  // 返送用: 宛先 ➡ 返送用宛先(既定:弊社)
       });
       if (!entries.length) { skipped++; continue; }
       var cname = room ? name + ' ' + room : name;
