@@ -5,11 +5,12 @@
  * 響さんが追加するのは「宛先」「追跡番号」の2列だけ。
  *
  * 【シートへの列の足し方】
- *   「建物管理変更書類」「賃貸管理変更書類」それぞれのまとまり（受取日／タスクボール／記入日or発送日）の
- *   内側に、2行目の見出しとして「宛先」「追跡番号」を挿入する（例: 記入日or発送日の右隣）。
- *   見出しの文字は「宛先」「追跡番号」とすること。
- *   ※「追跡番号」の見出しがあるまとまりを、自動で1つの区分として扱う。
- *     今後 書類の種類を増やすときも、同じ形で列を足せば画面に自動で出る。
+ *   2行目の見出しに、区分名つきで次の列を足す（並ぶ位置はどこでもOK、見出しの文字で探す）。
+ *       建物管理宛先 | 建物管理追跡番号 | 賃貸管理宛先 | 賃貸管理追跡番号
+ *   ※ 「建物管理」「賃貸管理」の部分は、既存の「建物管理変更書類」「賃貸管理変更書類」と同じ区分名にする。
+ *     これで 受取日/タスクボール/発送日 と宛先・追跡番号が区分ごとにつながる。
+ *   ※ 今後 書類の種類を増やすときも「○○宛先」「○○追跡番号」を足せば、画面に自動で出る。
+ *   ※ 区分名なしの「宛先」「追跡番号」だけの場合は、その列が属するまとまり（例: レターパック）を1つの区分として扱う。
  *
  * 【読み取る列】（見出しの文字で探すので、列の位置が多少ずれてもOK）
  *   共通 : 決済日 / お客様氏名 / 物件名 / 号室 / 担当、同行
@@ -78,22 +79,33 @@ function buildPayload(sheets, showFull) {
     }
     groups.forEach(function (g, i) { g.end = (i + 1 < groups.length ? groups[i + 1].start : width) - 1; });
 
-    var cg = [];   // 「追跡番号」列を持つまとまり = 区分
+    // 区分ごとの列を集める。
+    //  (1) 「建物管理変更書類」等のまとまりから 受取日/タスクボール/記入日or発送日
+    //  (2) 「宛先」「追跡番号」: 見出しが「建物管理宛先」「賃貸管理追跡番号」のように区分名つきならその区分へ。
+    //      区分名なし（単に「宛先」「追跡番号」）なら、その列が属するまとまり（例: レターパック）の区分へ。
+    var byCat = {}, order = [];
+    function slot(cat) {
+      if (!byCat[cat]) { byCat[cat] = { cat: cat }; order.push(cat); }
+      return byCat[cat];
+    }
+    function catOf(label) { return label.replace(/[\s\u3000]/g, '').replace(/変更書類$|書類$/, '') || label; }
     groups.forEach(function (g) {
-      var f = {};
+      var gc = catOf(g.label);
       for (var k = g.start; k <= g.end; k++) {
-        var s = clean(sub[k]);
-        if (s.indexOf('受取日') === 0) f.recv = k;
-        else if (s === 'タスクボール') f.ball = k;
-        else if (s.indexOf('記入日') === 0 || s.indexOf('発送日') === 0) f.sent = k;
-        else if (s === '宛先') f.to = k;
-        else if (s === '追跡番号') f.num = k;
+        var s2 = clean(sub[k]), f;
+        if (s2.indexOf('受取日') === 0) slot(gc).recv = k;
+        else if (s2 === 'タスクボール') slot(gc).ball = k;
+        else if (s2.indexOf('記入日') === 0 || s2.indexOf('発送日') === 0) slot(gc).sent = k;
+        else {
+          var m = s2.match(/^(.*?)(宛先|追跡番号)$/);
+          if (!m) continue;
+          f = slot(m[1] ? m[1] : gc);
+          if (m[2] === '宛先') f.to = k; else f.num = k;
+        }
       }
-      if (f.num === undefined) return;
-      f.cat = g.label.replace(/[\s　]/g, '').replace(/変更書類$|書類$/, '') || g.label;
-      if (cats.indexOf(f.cat) < 0) cats.push(f.cat);
-      cg.push(f);
     });
+    var cg = order.map(function (k) { return byCat[k]; }).filter(function (f) { return f.num !== undefined; });
+    cg.forEach(function (f) { if (cats.indexOf(f.cat) < 0) cats.push(f.cat); });
     if (col.name === undefined || !cg.length) return;
 
     for (r = hr + 2; r < v.length; r++) {
