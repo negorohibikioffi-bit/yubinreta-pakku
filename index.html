@@ -164,6 +164,28 @@
   @keyframes slam{0%{opacity:0;transform:scale(2.6) rotate(-30deg)}55%{opacity:1;transform:scale(.88) rotate(3deg)}100%{opacity:1;transform:none}}
   @keyframes throb{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
   @keyframes siren{0%,100%{box-shadow:0 0 0 rgba(255,59,48,0)}50%{box-shadow:0 0 26px rgba(255,59,48,.65)}}
+
+  /* ===== 建物管理/賃貸管理の選択画面 ===== */
+  .pick-t{font-size:14px;color:var(--sub);letter-spacing:.12em;margin:4px 2px 12px}
+  .pk{display:flex;align-items:center;gap:16px;width:100%;text-align:left;margin-bottom:12px;padding:22px 18px;border-radius:20px;border:1px solid var(--line);
+      background:linear-gradient(135deg,rgba(217,182,106,.10),rgba(217,182,106,.02));color:var(--ink);font:inherit;font-family:inherit;cursor:pointer;
+      opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:calc(var(--i)*110ms + 80ms);transition:transform .25s var(--ease),border-color .25s,box-shadow .25s}
+  .pk:active{transform:scale(.96);border-color:var(--g);box-shadow:var(--glow)}
+  .pk .bd{flex:none;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:30px;font-weight:900;color:#1a1405;background:linear-gradient(135deg,#f0d48a,#c9a45a);box-shadow:var(--glow)}
+  .pk .nm{font-size:25px;font-weight:900;letter-spacing:.06em;color:#fff}
+  .pk .sm{font-size:13px;color:var(--sub);margin-top:5px;letter-spacing:.05em}
+  .pk .sm b{color:var(--g)}
+  .pk .t2{flex:1;min-width:0}
+  .pk .arrow{font-size:28px;color:var(--g);transition:transform .25s var(--ease)}
+  .pk:active .arrow{transform:translateX(5px)}
+  .crumb{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:11px 16px;border-radius:99px;border:1px solid var(--g);background:transparent;color:var(--g);font:800 15px inherit;font-family:inherit;cursor:pointer}
+  .crumb:active{transform:scale(.94);background:rgba(217,182,106,.12)}
+  .catline{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:21px;font-weight:900;color:#fff;letter-spacing:.06em}
+  .catline .bd{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;color:#1a1405;background:linear-gradient(135deg,#f0d48a,#c9a45a)}
+  #sbody.in-r{animation:slideR .38s var(--ease) both}
+  #sbody.in-l{animation:slideL .38s var(--ease) both}
+  @keyframes slideR{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+  @keyframes slideL{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
   @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes drop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
   @keyframes pulse{0%,100%{filter:drop-shadow(0 0 4px rgba(217,182,106,.35))}50%{filter:drop-shadow(0 0 14px rgba(240,212,138,.95))}}
@@ -254,31 +276,54 @@
     $("list").innerHTML = html;
   }
 
+  let view = "picker", depth = 1, curCat = null;
+  const catsOf = c => { const order = D.categories; return [...new Set(c.entries.map(e => e.category))].sort((a,b) => order.indexOf(a) - order.indexOf(b)); };
+  const entryHtml = (e, i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
+        ${e.kind === "return" ? '<span class="tag rt">↩ 返送用</span>' : '<span class="tag">送付</span>'}
+        <div class="route">${esc(who(e.from) || "宛先未入力")} <span class="arr">➡</span> ${esc(who(e.to) || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
+        ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(who(e.ball))}</span>` : ""}</div>` : ""}
+        ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
+          <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`;
+  function pickerHtml(c){
+    return `<div class="pick-t">どちらを確認しますか？</div>` + catsOf(c).map((cat, i) => {
+      const es = c.entries.filter(e => e.category === cat), n = es.filter(e => e.number).length;
+      return `<button class="pk" type="button" data-cat="${esc(cat)}" style="--i:${i}"><span class="bd">${esc(cat[0])}</span>
+        <span class="t2"><div class="nm">${esc(cat)}</div><div class="sm"><b>${n}/${es.length}</b>件 番号登録${es.some(e => e.kind === "return") ? " ・ 返送用あり" : ""}</div></span><span class="arrow">›</span></button>`;
+    }).join("");
+  }
+  function catHtml(c, cat, withBack){
+    const es = c.entries.filter(e => e.category === cat).sort((a,b) => (a.kind === "return") - (b.kind === "return"));
+    return (withBack ? `<button class="crumb" type="button" data-back>‹ 建物管理・賃貸管理を選び直す</button>` : "")
+      + `<div class="catline"><span class="bd">${esc(cat[0])}</span>${esc(cat)}</div>`
+      + es.map(entryHtml).join("")
+      + `<a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
+      <div class="hint">番号をコピー → 照会ページに貼り付け</div>`;
+  }
+  function showBody(html, dir){ const b = $("sbody"); b.className = dir || ""; b.innerHTML = html; void b.offsetWidth; if (dir) b.className = dir; $("sheet").scrollTop = 0; }
+  function showPicker(dir){ const c = D.cases.find(x => x.id === curId); if (!c) return; view = "picker"; curCat = null; showBody(pickerHtml(c), dir); }
+  function enterCat(cat, dir){ const c = D.cases.find(x => x.id === curId); if (!c) return; view = "cat"; curCat = cat; showBody(catHtml(c, cat, catsOf(c).length > 1), dir); }
+
   function openCase(id){
-    const c = D.cases.find(x => x.id === id); if(!c) return;
-    const order = D.categories;
-    const es = [...c.entries].sort((a,b) => order.indexOf(a.category) - order.indexOf(b.category));
+    const c = D.cases.find(x => x.id === id); if (!c) return;
+    curId = id;
     $("sheet").innerHTML = `<div class="grab"></div><button class="x" type="button" data-close aria-label="閉じる">✕</button>
       <h2>${title(c)}</h2><div class="sub">${monthLabel(c.settlement)}決済</div>
       <div id="sthead">${stHead(c)}</div>
       <div class="info">${c.settleDate ? `<span class="pill"><em>決済日</em>${fmtDate(c.settleDate)}</span>` : ""}${c.staff ? `<span class="pill"><em>担当・同行</em>${esc(c.staff)}</span>` : ""}</div>
-      ${es.map((e,i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
-        <span class="tag">${esc(e.category)}</span>${e.kind === "return" ? ' <span class="tag rt">↩ 返送用</span>' : ""}
-        <div class="route">${esc(who(e.from) || "宛先未入力")} <span class="arr">➡</span> ${esc(who(e.to) || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
-        ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(who(e.ball))}</span>` : ""}</div>` : ""}
-        ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
-          <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`).join("")}
-      <a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
-      <div class="hint">番号をコピー → 照会ページに貼り付け</div>
+      <div id="sbody"></div>
       <button class="back2" type="button" data-close>‹ 一覧に戻る</button>`;
-    curId = id; $("sheet").classList.toggle("trouble", c.status === "trouble");
-    $("sheet").scrollTop = 0;
+    $("sheet").classList.toggle("trouble", c.status === "trouble");
+    const cats = catsOf(c);
+    depth = 1;
+    if (cats.length === 1) enterCat(cats[0]); else showPicker();     // 区分が1つだけなら選択画面は飛ばす
     $("veil").classList.add("on"); $("sheet").classList.add("on");
     if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, "");
   }
   function hide(){ $("veil").classList.remove("on"); const sh = $("sheet"); sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("on", "trouble"); }
-  function close(){ if (history.state && history.state.sheet) history.back(); else hide(); }   // 戻る操作(スワイプ/戻るボタン)でも閉じる
-  addEventListener("popstate", hide);
+  function close(){ if (history.state && history.state.sheet) history.go(-depth); else hide(); }   // 選択画面から1段入っていても一度で閉じる
+  addEventListener("popstate", () => {                      // 戻る操作: 区分の詳細→選択画面→閉じる
+    if (history.state && history.state.sheet) { depth = 1; showPicker("in-l"); } else hide();
+  });
 
   async function copy(btn){
     const n = btn.dataset.n;
@@ -317,7 +362,12 @@
     }
   });
   $("veil").addEventListener("click", close);
-  $("sheet").addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
+  $("sheet").addEventListener("click", e => {
+    if (e.target.closest("[data-close]")) return close();
+    const pk = e.target.closest(".pk");
+    if (pk) { depth = 2; history.pushState({sheet: 1, cat: 1}, ""); return enterCat(pk.dataset.cat, "in-r"); }
+    if (e.target.closest("[data-back]")) history.back();
+  });
   $("reload").addEventListener("click", () => location.reload());
   // 下スワイプで閉じる（シートが先頭までスクロールされているとき）
   (() => {
