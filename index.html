@@ -175,7 +175,7 @@
     const hay = c => [c.name, c.customer, c.staff].join(" ").toLowerCase();
     const rows = D.cases.filter(c => (month==="all"||c.settlement===month) && (!q || hay(c).includes(q)))
       .sort((a,b) => b.settlement.localeCompare(a.settlement) || (a.settleDate||"").localeCompare(b.settleDate||""));
-    if(!rows.length){ $("list").innerHTML = `<div class="empty">該当する案件はありません</div>`; return; }
+    if(!rows.length){ $("list").innerHTML = `<div class="empty">${D.cases.length ? "該当する案件はありません" : "追跡番号の入力された案件がまだありません<br><small>スプレッドシートの「宛先」「追跡番号」を入力すると表示されます</small>"}</div>`; return; }
     let html = "", last = "", i = 0;
     for(const c of rows){
       if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)} 決済</div>`; last = c.settlement; }
@@ -253,7 +253,9 @@
   const MANUAL = window.DATA || {categories:[], cases:[]};
   const merge = api => ({
     categories: [...new Set([...(api.categories||[]), ...(MANUAL.categories||[])])],
-    cases: [...(api.cases||[]), ...(MANUAL.cases||[]).filter(c => !c.sample)]
+    // 宛先か追跡番号が入った区分だけ表示（過去案件の発送日だけの行は出さない）
+    cases: [...(api.cases||[]).map(c => ({...c, entries: (c.entries||[]).filter(e => e.number || e.to)})).filter(c => c.entries.length),
+            ...(MANUAL.cases||[]).filter(c => !c.sample)]
   });
 
   // スプレッドシート連携（GAS）: 取得 → 描画。失敗時は前回データ → data.js の順で表示
