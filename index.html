@@ -178,6 +178,9 @@
   .pk .t2{flex:1;min-width:0}
   .pk .arrow{font-size:28px;color:var(--g);transition:transform .25s var(--ease)}
   .pk:active .arrow{transform:translateX(5px)}
+  .st{display:inline-block;margin:0 8px 4px 0;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;letter-spacing:.04em;border:1px dashed var(--line);color:var(--sub)}
+  .st.ok{border:1px solid var(--g);color:var(--g);background:rgba(217,182,106,.1)}
+  .ent.ph{border-style:dashed;background:transparent}
   .crumb{display:inline-flex;align-items:center;gap:8px;margin:0 0 14px;padding:11px 16px;border-radius:99px;border:1px solid var(--g);background:transparent;color:var(--g);font:800 15px inherit;font-family:inherit;cursor:pointer}
   .crumb:active{transform:scale(.94);background:rgba(217,182,106,.12)}
   .catline{display:flex;align-items:center;gap:10px;margin:0 2px 12px;font-size:21px;font-weight:900;color:#fff;letter-spacing:.06em}
@@ -277,31 +280,38 @@
   }
 
   let view = "picker", depth = 1, curCat = null;
-  const catsOf = c => { const order = D.categories; return [...new Set(c.entries.map(e => e.category))].sort((a,b) => order.indexOf(a) - order.indexOf(b)); };
+  const BASE_CATS = ["建物管理", "賃貸管理"];
+  const catsOf = c => [...BASE_CATS, ...new Set(c.entries.map(e => e.category).filter(x => !BASE_CATS.includes(x)))];   // 常に2つ縦に並べる。他の区分は後ろに追加
   const entryHtml = (e, i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
-        ${e.kind === "return" ? '<span class="tag rt">↩ 返送用</span>' : '<span class="tag">送付</span>'}
+        ${e.kind === "return" ? '<span class="tag rt">↩ 返送用</span>' : '<span class="tag">発送</span>'}
         <div class="route">${esc(who(e.from) || "宛先未入力")} <span class="arr">➡</span> ${esc(who(e.to) || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
         ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(who(e.ball))}</span>` : ""}</div>` : ""}
         ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
           <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`;
   function pickerHtml(c){
     return `<div class="pick-t">どちらを確認しますか？</div>` + catsOf(c).map((cat, i) => {
-      const es = c.entries.filter(e => e.category === cat), n = es.filter(e => e.number).length;
+      const es = c.entries.filter(e => e.category === cat), has = k => es.some(e => (e.kind === "return" ? "return" : "send") === k && e.number);
+      const chip = (label, ok) => `<span class="st ${ok ? "ok" : ""}">${label} ${ok ? "✔" : "未登録"}</span>`;
       return `<button class="pk" type="button" data-cat="${esc(cat)}" style="--i:${i}"><span class="bd">${esc(cat[0])}</span>
-        <span class="t2"><div class="nm">${esc(cat)}</div><div class="sm"><b>${n}/${es.length}</b>件 番号登録${es.some(e => e.kind === "return") ? " ・ 返送用あり" : ""}</div></span><span class="arrow">›</span></button>`;
+        <span class="t2"><div class="nm">${esc(cat)}</div><div class="sm">${chip("発送", has("send"))}${chip("返送用", has("return"))}</div></span><span class="arrow">›</span></button>`;
     }).join("");
   }
   function catHtml(c, cat, withBack){
-    const es = c.entries.filter(e => e.category === cat).sort((a,b) => (a.kind === "return") - (b.kind === "return"));
+    const es = c.entries.filter(e => e.category === cat);
+    const slot = (kind, label) => {
+      const found = es.filter(e => (e.kind === "return" ? "return" : "send") === kind);
+      return found.length ? found.map((e, n) => entryHtml(e, kind === "send" ? 0 : 1)).join("")
+        : `<div class="ent ph" style="--i:${kind === "send" ? 0 : 1}"><span class="tag ${kind === "return" ? "rt" : ""}">${kind === "return" ? "↩ " : ""}${label}</span><div class="nonum" style="margin-top:12px">${label}の追跡番号は 未登録</div></div>`;
+    };
     return (withBack ? `<button class="crumb" type="button" data-back>‹ 建物管理・賃貸管理を選び直す</button>` : "")
       + `<div class="catline"><span class="bd">${esc(cat[0])}</span>${esc(cat)}</div>`
-      + es.map(entryHtml).join("")
+      + slot("send", "発送") + slot("return", "返送用")
       + `<a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
       <div class="hint">番号をコピー → 照会ページに貼り付け</div>`;
   }
   function showBody(html, dir){ const b = $("sbody"); b.className = dir || ""; b.innerHTML = html; void b.offsetWidth; if (dir) b.className = dir; $("sheet").scrollTop = 0; }
   function showPicker(dir){ const c = D.cases.find(x => x.id === curId); if (!c) return; view = "picker"; curCat = null; showBody(pickerHtml(c), dir); }
-  function enterCat(cat, dir){ const c = D.cases.find(x => x.id === curId); if (!c) return; view = "cat"; curCat = cat; showBody(catHtml(c, cat, catsOf(c).length > 1), dir); }
+  function enterCat(cat, dir){ const c = D.cases.find(x => x.id === curId); if (!c) return; view = "cat"; curCat = cat; showBody(catHtml(c, cat, true), dir); }
 
   function openCase(id){
     const c = D.cases.find(x => x.id === id); if (!c) return;
@@ -313,9 +323,7 @@
       <div id="sbody"></div>
       <button class="back2" type="button" data-close>‹ 一覧に戻る</button>`;
     $("sheet").classList.toggle("trouble", c.status === "trouble");
-    const cats = catsOf(c);
-    depth = 1;
-    if (cats.length === 1) enterCat(cats[0]); else showPicker();     // 区分が1つだけなら選択画面は飛ばす
+    depth = 1; showPicker();
     $("veil").classList.add("on"); $("sheet").classList.add("on");
     if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, "");
   }
