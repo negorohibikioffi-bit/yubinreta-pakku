@@ -62,6 +62,8 @@
   .case .s{font-size:13px;color:var(--sub);margin-top:4px;letter-spacing:.05em}
   .case .go{color:var(--sub);font-size:22px;transition:transform .25s var(--ease),color .25s}
   .case:hover .go{transform:translateX(5px);color:var(--g)}
+  .cu{color:var(--g);font-weight:700;white-space:nowrap}
+  .sheet h2 .cu{color:#fff}
   .case .s b{color:var(--g);font-weight:700}
   .info{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 16px}
   .pill{font-size:13px;color:var(--ink);border:1px solid var(--line);background:rgba(217,182,106,.07);border-radius:99px;padding:5px 12px}
@@ -157,6 +159,8 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmtNum = n => String(n).replace(/(\d{4})(\d{4})(\d{4})/, "$1-$2-$3");
   const fmtDate = d => { const [y,m,dd] = d.split("-").map(Number); return `${y}/${m}/${dd}`; };
+  const who = x => (x === "弊社" ? "AXIA" : x);
+  const title = c => `${esc(c.name)}${c.customer ? ` <span class="cu">${esc(c.customer)}</span>` : ""}`;
   const monthLabel = m => { const [y,mm] = m.split("-"); return `${y}年${+mm}月`; };
   const TRACK_URL = "https://trackings.post.japanpost.jp/services/srv/search/input?locale=ja";
 
@@ -166,7 +170,7 @@
 
   function renderChips(){
     const n = m => D.cases.filter(c => m === "all" || c.settlement === m).length;
-    $("chips").innerHTML = [["all","すべて"], ...months.map(m => [m, monthLabel(m)])]
+    $("chips").innerHTML = [["all","すべて"], ...months.map(m => [m, monthLabel(m) + "決済"])]
       .map(([m,l]) => `<button class="chip ${m===month?"on":""}" data-m="${m}">${l}<i>${n(m)}</i></button>`).join("");
   }
 
@@ -178,10 +182,10 @@
     if(!rows.length){ $("list").innerHTML = `<div class="empty">${D.cases.length ? "該当する案件はありません" : "追跡番号の入力された案件がまだありません<br><small>スプレッドシートの「宛先」「追跡番号」を入力すると表示されます</small>"}</div>`; return; }
     let html = "", last = "", i = 0;
     for(const c of rows){
-      if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)} 決済</div>`; last = c.settlement; }
+      if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; }
       html += `<button class="case" style="--i:${i++}" data-id="${esc(c.id)}">
         <div class="ic">▣</div>
-        <div class="t"><div class="n">${esc(c.name)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.customer, c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div></div>
+        <div class="t"><div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div></div>
         <div class="go">›</div></button>`;
     }
     $("list").innerHTML = html;
@@ -192,12 +196,12 @@
     const order = D.categories;
     const es = [...c.entries].sort((a,b) => order.indexOf(a.category) - order.indexOf(b.category));
     $("sheet").innerHTML = `<div class="grab"></div><button class="x" type="button" data-close aria-label="閉じる">✕</button>
-      <h2>${esc(c.name)}</h2><div class="sub">${monthLabel(c.settlement)} 決済</div>
-      <div class="info">${c.settleDate ? `<span class="pill"><em>決済日</em>${fmtDate(c.settleDate)}</span>` : ""}${c.customer ? `<span class="pill"><em>お客様</em>${esc(c.customer)}</span>` : ""}${c.staff ? `<span class="pill"><em>担当・同行</em>${esc(c.staff)}</span>` : ""}</div>
+      <h2>${title(c)}</h2><div class="sub">${monthLabel(c.settlement)}決済</div>
+      <div class="info">${c.settleDate ? `<span class="pill"><em>決済日</em>${fmtDate(c.settleDate)}</span>` : ""}${c.staff ? `<span class="pill"><em>担当・同行</em>${esc(c.staff)}</span>` : ""}</div>
       ${es.map((e,i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
         <span class="tag">${esc(e.category)}</span>${e.kind === "return" ? ' <span class="tag rt">↩ 返送用</span>' : ""}
-        <div class="route">${esc(e.from || "宛先未入力")} <span class="arr">➡</span> ${esc(e.to || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
-        ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(e.ball)}</span>` : ""}</div>` : ""}
+        <div class="route">${esc(who(e.from) || "宛先未入力")} <span class="arr">➡</span> ${esc(who(e.to) || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
+        ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(who(e.ball))}</span>` : ""}</div>` : ""}
         ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
           <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`).join("")}
       <a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
