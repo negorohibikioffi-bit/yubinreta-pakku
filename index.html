@@ -180,6 +180,9 @@
   .pk:active .arrow{transform:translateX(5px)}
   .st{display:inline-block;margin:0 8px 4px 0;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;letter-spacing:.04em;border:1px dashed var(--line);color:var(--sub)}
   .st.ok{border:1px solid var(--g);color:var(--g);background:rgba(217,182,106,.1)}
+  .st.s-customer{border:1px solid #3fe0c5;color:#3fe0c5;background:rgba(63,224,197,.1)}
+  .st.s-trouble{border:1px solid #ff4d4d;color:#ff6b6b;background:rgba(255,77,77,.12)}
+  .st.s-todo{border:1px dashed var(--line);color:var(--sub);background:none}
   .ent.ph{border-style:dashed;background:transparent}
 
   .ent{position:relative}
@@ -323,9 +326,13 @@
   function pickerHtml(c){
     return `<div class="pick-t">どちらを確認しますか？</div>` + catsOf(c).map((cat, i) => {
       const es = c.entries.filter(e => e.category === cat), has = k => es.some(e => (e.kind === "return" ? "return" : "send") === k && e.number);
-      const st = catSt(c, cat), chip = (label, ok) => `<span class="st ${ok ? "ok" : ""}">${label} ${ok ? "✔" : "未登録"}</span>`;
+      const st = catSt(c, cat);
+      // チップは「発送・返送用それぞれの完了状況」を出す（✔=完了のときだけ。番号が未登録で未完了なら「未登録」）
+      const chip = (label, k) => { const ls = subOf(c, `${cat}|${k}`) || "todo", reg = has(k);
+        const txt = ls === "complete" ? "完了 ✔" : ls === "customer" ? "お客様保有" : ls === "trouble" ? "⚠ 異常" : (reg ? "未完了" : "未登録");
+        return `<span class="st s-${ls} ${ls === "complete" ? "ok" : ""}">${label} ${txt}</span>`; };
       return `<button class="pk ${st === "trouble" ? "st-trouble" : ""}" type="button" data-cat="${esc(cat)}" style="--i:${i}">${miniSeal(st, i).replace("mseal", "mseal big")}
-        <span class="t2"><div class="nm">${esc(cat)}${FLAGGED.includes(st) || st === "half" || st === "todo" ? ` <span class="flag f-${st}" style="margin-left:6px;vertical-align:middle">${ST[st][0]}</span>` : ""}</div><div class="sm">${chip("発送", has("send"))}${chip("返送用", has("return"))}</div></span><span class="arrow">›</span></button>`;
+        <span class="t2"><div class="nm">${esc(cat)}${FLAGGED.includes(st) || st === "half" || st === "todo" ? ` <span class="flag f-${st}" style="margin-left:6px;vertical-align:middle">${ST[st][0]}</span>` : ""}</div><div class="sm">${chip("発送", "send")}${chip("返送用", "return")}</div></span><span class="arrow">›</span></button>`;
     }).join("");
   }
   function catHtml(c, cat, withBack){
