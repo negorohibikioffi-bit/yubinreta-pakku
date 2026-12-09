@@ -2,181 +2,181 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>レターパック追跡管理</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f172a">
+<title>レターパック追跡 | AXIA JAPAN</title>
 <style>
-  :root { --bg:#f5f6f8; --card:#fff; --ink:#1f2933; --sub:#6b7785; --line:#e2e6ea; --accent:#c8102e; --ok:#1a7f4b; --warn:#b26a00; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--accent); color:#fff; padding:14px 16px; font-weight:700; font-size:18px; }
-  main { max-width:900px; margin:0 auto; padding:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
-  form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  form .full { grid-column:1/-1; }
-  label { display:block; font-size:12px; color:var(--sub); margin-bottom:3px; }
-  input, select, textarea { width:100%; padding:9px; border:1px solid var(--line); border-radius:6px; font-size:15px; font-family:inherit; }
-  button { padding:9px 14px; border:0; border-radius:6px; font-size:14px; cursor:pointer; background:var(--accent); color:#fff; }
-  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
-  button.small { padding:5px 9px; font-size:12px; }
-  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .toolbar input, .toolbar select { width:auto; flex:1; min-width:120px; }
-  .item { border-top:1px solid var(--line); padding:12px 0; }
-  .item:first-child { border-top:0; }
-  .num { font-family:ui-monospace,Menlo,monospace; font-size:17px; font-weight:700; letter-spacing:.5px; }
-  .meta { color:var(--sub); font-size:13px; margin-top:3px; }
-  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:99px; background:#eef0f3; margin-left:6px; vertical-align:middle; }
-  .badge.sent { background:#fff3dc; color:var(--warn); }
-  .badge.done { background:#dff3e7; color:var(--ok); }
-  .actions { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
-  .err { color:var(--accent); font-size:12px; min-height:16px; }
-  .empty { color:var(--sub); text-align:center; padding:20px; }
-  .count { color:var(--sub); font-size:13px; margin:8px 0 0; }
+  :root{
+    --bg:#f4f5f7; --card:#fff; --ink:#0f172a; --sub:#64748b; --line:#e5e8ee;
+    --accent:#e11d48; --accent2:#fb7185; --navy:#0f172a; --ok:#16a34a;
+    --ease:cubic-bezier(.2,.9,.25,1.2);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;
+       padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:5;background:rgba(244,245,247,.85);backdrop-filter:blur(14px);padding:18px 18px 10px;
+         animation:drop .6s var(--ease) both}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;
+        color:#fff;font-size:18px;animation:wob 3.2s ease-in-out infinite}
+  h1{font-size:19px;margin:0;letter-spacing:.02em}
+  h1 small{display:block;font-size:11px;color:var(--sub);font-weight:500;letter-spacing:.08em}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 15px;border-radius:99px;font-size:14px;font-weight:600;
+        cursor:pointer;transition:transform .25s var(--ease),background .25s,color .25s,box-shadow .25s}
+  .chip:active{transform:scale(.92)}
+  .chip.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 6px 16px rgba(15,23,42,.25);transform:translateY(-1px)}
+  .chip i{font-style:normal;opacity:.55;margin-left:6px;font-size:12px}
+  main{max-width:720px;margin:0 auto;padding:6px 14px 40px}
+  .search{width:100%;margin:8px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff;outline:none;transition:box-shadow .2s,border-color .2s}
+  .search:focus{border-color:var(--accent2);box-shadow:0 0 0 4px rgba(251,113,133,.18)}
+  .month{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.12em;margin:18px 4px 8px}
+  .case{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--card);padding:16px;border-radius:16px;margin-bottom:10px;
+        box-shadow:0 1px 2px rgba(15,23,42,.05);cursor:pointer;font:inherit;color:inherit;
+        opacity:0;animation:rise .55s var(--ease) forwards;animation-delay:calc(var(--i)*55ms);
+        transition:transform .25s var(--ease),box-shadow .25s}
+  .case:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(15,23,42,.1)}
+  .case:active{transform:scale(.97)}
+  .case .ic{width:42px;height:42px;border-radius:12px;background:#fff1f2;color:var(--accent);display:grid;place-items:center;font-size:20px;flex:none}
+  .case .t{flex:1;min-width:0}
+  .case .n{font-weight:700;font-size:15px;line-height:1.35}
+  .case .s{font-size:12px;color:var(--sub);margin-top:3px}
+  .case .go{color:#cbd5e1;font-size:20px;transition:transform .25s var(--ease)}
+  .case:hover .go{transform:translateX(4px);color:var(--accent)}
+  .empty{text-align:center;color:var(--sub);padding:50px 0;animation:rise .5s both}
+
+  /* sheet */
+  .veil{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:10}
+  .veil.on{opacity:1;pointer-events:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:720px;margin:0 auto;background:var(--bg);border-radius:26px 26px 0 0;
+         max-height:90vh;overflow:auto;padding:10px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .5s var(--ease)}
+  .sheet.on{transform:none}
+  .grab{width:44px;height:5px;border-radius:9px;background:#cbd5e1;margin:2px auto 14px}
+  .sheet h2{font-size:18px;margin:0 2px 2px}
+  .sheet .sub{font-size:12px;color:var(--sub);margin:0 2px 16px}
+  .ent{background:#fff;border-radius:18px;padding:18px;margin-bottom:12px;box-shadow:0 1px 2px rgba(15,23,42,.05);
+       opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:calc(var(--i)*110ms + 120ms)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent);background:#fff1f2;padding:4px 10px;border-radius:99px}
+  .route{font-size:22px;font-weight:800;line-height:1.35;margin:12px 0 10px;letter-spacing:.01em}
+  .route .arr{color:var(--accent);display:inline-block;animation:nudge 1.6s ease-in-out infinite}
+  .route .d{display:block;font-size:17px;font-weight:800;color:var(--ink);margin-top:2px}
+  .numrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .num{font-family:ui-monospace,Menlo,monospace;font-size:21px;font-weight:700;letter-spacing:.04em;flex:1;min-width:0;white-space:nowrap}
+  .copy{position:relative;min-width:116px;white-space:nowrap;border:0;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;color:#fff;cursor:pointer;overflow:hidden;
+        background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 18px rgba(225,29,72,.3);transition:transform .2s var(--ease),background .3s,box-shadow .3s}
+  .copy:active{transform:scale(.9)}
+  .copy.ok{background:var(--ok);box-shadow:0 8px 18px rgba(22,163,74,.3);animation:pop .45s var(--ease)}
+  .link{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;padding:16px;border-radius:16px;background:var(--navy);color:#fff;text-decoration:none;
+        font-weight:700;font-size:15px;transition:transform .25s var(--ease);opacity:0;animation:rise .5s var(--ease) forwards;animation-delay:420ms}
+  .link:active{transform:scale(.96)}
+  .hint{text-align:center;font-size:12px;color:var(--sub);margin-top:10px}
+  .spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:30;animation:spark .7s ease-out forwards}
+  footer{text-align:center;font-size:11px;color:#94a3b8;padding:10px 0 24px}
+
+  @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes drop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+  @keyframes wob{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg) translateY(-2px)}}
+  @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(6px)}}
+  @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @keyframes spark{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<header>📮 レターパック追跡管理</header>
+<header>
+  <div class="brand"><div class="logo">✉</div><h1>レターパック追跡<small>AXIA JAPAN</small></h1></div>
+  <div class="chips" id="chips"></div>
+</header>
 <main>
-
-  <section class="card">
-    <form id="form">
-      <div class="full">
-        <label>追跡番号（12桁・ハイフン/空白は自動除去）</label>
-        <input id="tn" inputmode="numeric" placeholder="1234-5678-9012" required>
-        <div class="err" id="err"></div>
-      </div>
-      <div><label>種別</label>
-        <select id="kind"><option>レターパックプラス（赤）</option><option>レターパックライト（青）</option></select></div>
-      <div><label>発送日</label><input id="date" type="date" required></div>
-      <div><label>宛先（会社・氏名）</label><input id="to" placeholder="例：○○司法書士事務所" required></div>
-      <div><label>宛先区分</label>
-        <select id="role"><option>売主（業者）</option><option>買主</option><option>司法書士</option><option>金融機関</option><option>管理会社</option><option>その他</option></select></div>
-      <div class="full"><label>物件・案件名</label><input id="prop" placeholder="例：港区○○ 1棟マンション"></div>
-      <div class="full"><label>内容（書類）</label><input id="content" placeholder="例：売買契約書原本、登記原因証明情報"></div>
-      <div class="full"><label>メモ</label><textarea id="memo" rows="2"></textarea></div>
-      <div class="full"><button type="submit">登録する</button></div>
-    </form>
-  </section>
-
-  <section class="card">
-    <div class="toolbar">
-      <input id="q" type="search" placeholder="番号・宛先・物件・内容で検索">
-      <select id="filter">
-        <option value="">すべて</option>
-        <option value="sent">配達待ち</option>
-        <option value="done">配達完了</option>
-      </select>
-      <button class="ghost small" id="exportBtn">CSV出力</button>
-      <button class="ghost small" id="importBtn">CSV取込</button>
-      <input id="importFile" type="file" accept=".csv" hidden>
-    </div>
-    <div class="count" id="count"></div>
-    <div id="list"></div>
-  </section>
-
+  <input class="search" id="q" type="search" placeholder="物件名で検索">
+  <div id="list"></div>
+  <footer>閲覧専用 ・ 更新はジャービスにご依頼ください</footer>
 </main>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+<script src="data.js"></script>
 <script>
 (() => {
-  const KEY = "letterpack-tracker-v1";
+  const D = window.DATA || {cases:[]};
   const $ = id => document.getElementById(id);
-  let items = JSON.parse(localStorage.getItem(KEY) || "[]");
-  const save = () => localStorage.setItem(KEY, JSON.stringify(items));
-  const fmt = n => n.replace(/(\d{4})(\d{4})(\d{4})/, "$1-$2-$3");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const trackUrl = n => "https://trackings.post.japanpost.jp/services/srv/search/direct?reqCodeNo1=" + n + "&locale=ja";
-  const normalize = s => s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, "");
-  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
-  $("date").value = today();
+  const fmtNum = n => String(n).replace(/(\d{4})(\d{4})(\d{4})/, "$1-$2-$3");
+  const fmtDate = d => { const [y,m,dd] = d.split("-").map(Number); return `${y}/${m}/${dd}`; };
+  const monthLabel = m => { const [y,mm] = m.split("-"); return `${y}年${+mm}月`; };
+  const TRACK_URL = "https://trackings.post.japanpost.jp/services/srv/search/input?locale=ja";
 
-  $("form").addEventListener("submit", e => {
-    e.preventDefault();
-    const n = normalize($("tn").value);
-    if (n.length !== 12) { $("err").textContent = "追跡番号は12桁の数字です（現在 " + n.length + " 桁）"; return; }
-    if (items.some(i => i.number === n)) { $("err").textContent = "この追跡番号は登録済みです"; return; }
-    $("err").textContent = "";
-    items.unshift({
-      id: Date.now().toString(36), number: n, kind: $("kind").value, date: $("date").value,
-      to: $("to").value.trim(), role: $("role").value, prop: $("prop").value.trim(),
-      content: $("content").value.trim(), memo: $("memo").value.trim(), status: "sent"
-    });
-    save(); render();
-    ["tn","to","prop","content","memo"].forEach(k => $(k).value = "");
-    $("tn").focus();
-  });
+  const months = [...new Set(D.cases.map(c => c.settlement))].sort().reverse();
+  let month = "all";
 
-  function render() {
-    const q = $("q").value.trim().toLowerCase(), f = $("filter").value;
-    const rows = items.filter(i =>
-      (!f || i.status === f) &&
-      (!q || [i.number, fmt(i.number), i.to, i.prop, i.content, i.memo, i.role].join(" ").toLowerCase().includes(q)));
-    $("count").textContent = rows.length + " 件（全 " + items.length + " 件／配達待ち " + items.filter(i => i.status === "sent").length + " 件）";
-    $("list").innerHTML = rows.length ? rows.map(i => `
-      <div class="item" data-id="${i.id}">
-        <div><span class="num">${fmt(i.number)}</span>
-          <span class="badge ${i.status}">${i.status === "done" ? "配達完了" : "配達待ち"}</span>
-          <span class="badge">${esc(i.kind)}</span></div>
-        <div class="meta">${esc(i.date)} ／ ${esc(i.to)}（${esc(i.role)}）</div>
-        ${i.prop ? `<div class="meta">物件：${esc(i.prop)}</div>` : ""}
-        ${i.content ? `<div class="meta">内容：${esc(i.content)}</div>` : ""}
-        ${i.memo ? `<div class="meta">メモ：${esc(i.memo)}</div>` : ""}
-        <div class="actions">
-          <a href="${trackUrl(i.number)}" target="_blank" rel="noopener"><button class="small" type="button">日本郵便で追跡</button></a>
-          <button class="ghost small" data-act="copy" type="button">番号コピー</button>
-          <button class="ghost small" data-act="toggle" type="button">${i.status === "done" ? "配達待ちに戻す" : "配達完了にする"}</button>
-          <button class="ghost small" data-act="del" type="button">削除</button>
-        </div>
-      </div>`).join("") : `<div class="empty">該当するレターパックはありません</div>`;
+  function renderChips(){
+    const n = m => D.cases.filter(c => m === "all" || c.settlement === m).length;
+    $("chips").innerHTML = [["all","すべて"], ...months.map(m => [m, monthLabel(m)])]
+      .map(([m,l]) => `<button class="chip ${m===month?"on":""}" data-m="${m}">${l}<i>${n(m)}</i></button>`).join("");
   }
 
-  $("list").addEventListener("click", e => {
-    const b = e.target.closest("button[data-act]"); if (!b) return;
-    const id = b.closest(".item").dataset.id, it = items.find(x => x.id === id);
-    if (b.dataset.act === "copy") navigator.clipboard?.writeText(it.number);
-    if (b.dataset.act === "toggle") { it.status = it.status === "done" ? "sent" : "done"; save(); render(); }
-    if (b.dataset.act === "del" && confirm(fmt(it.number) + " を削除しますか？")) { items = items.filter(x => x.id !== id); save(); render(); }
-  });
-  $("q").addEventListener("input", render);
-  $("filter").addEventListener("change", render);
-
-  // CSV
-  const cols = ["number","kind","date","to","role","prop","content","memo","status"];
-  const head = ["追跡番号","種別","発送日","宛先","宛先区分","物件・案件","内容","メモ","状態(sent/done)"];
-  const csvCell = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  $("exportBtn").onclick = () => {
-    const body = [head, ...items.map(i => cols.map(c => i[c]))].map(r => r.map(csvCell).join(",")).join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["﻿" + body], {type:"text/csv"}));
-    a.download = "letterpack_" + today() + ".csv"; a.click();
-  };
-  function parseCsv(t) {
-    const rows = []; let r = [], c = "", q = false;
-    for (let i = 0; i < t.length; i++) {
-      const ch = t[i];
-      if (q) { if (ch === '"') { if (t[i+1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
-      else if (ch === '"') q = true;
-      else if (ch === ",") { r.push(c); c = ""; }
-      else if (ch === "\n") { r.push(c); rows.push(r); r = []; c = ""; }
-      else if (ch !== "\r") c += ch;
+  function renderList(){
+    const q = $("q").value.trim().toLowerCase();
+    const rows = D.cases.filter(c => (month==="all"||c.settlement===month) && (!q || c.name.toLowerCase().includes(q)))
+      .sort((a,b) => b.settlement.localeCompare(a.settlement));
+    if(!rows.length){ $("list").innerHTML = `<div class="empty">該当する案件はありません</div>`; return; }
+    let html = "", last = "", i = 0;
+    for(const c of rows){
+      if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)} 決済</div>`; last = c.settlement; }
+      html += `<button class="case" style="--i:${i++}" data-id="${esc(c.id)}">
+        <div class="ic">🏢</div>
+        <div class="t"><div class="n">${esc(c.name)}</div><div class="s">${c.entries.length}件の追跡番号</div></div>
+        <div class="go">›</div></button>`;
     }
-    if (c || r.length) { r.push(c); rows.push(r); }
-    return rows;
+    $("list").innerHTML = html;
   }
-  $("importBtn").onclick = () => $("importFile").click();
-  $("importFile").onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
-    const rows = parseCsv((await file.text()).replace(/^﻿/, "")).slice(1);
-    let added = 0;
-    rows.forEach(r => {
-      const o = {}; cols.forEach((c, k) => o[c] = r[k] ?? "");
-      o.number = normalize(o.number);
-      if (o.number.length !== 12 || items.some(i => i.number === o.number)) return;
-      o.status = o.status === "done" ? "done" : "sent";
-      o.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      items.push(o); added++;
-    });
-    save(); render(); alert(added + " 件取り込みました"); e.target.value = "";
-  };
 
-  render();
+  function openCase(id){
+    const c = D.cases.find(x => x.id === id); if(!c) return;
+    const order = D.categories;
+    const es = [...c.entries].sort((a,b) => order.indexOf(a.category) - order.indexOf(b.category));
+    $("sheet").innerHTML = `<div class="grab"></div>
+      <h2>${esc(c.name)}</h2><div class="sub">${monthLabel(c.settlement)} 決済</div>
+      ${es.map((e,i) => `<div class="ent" style="--i:${i}">
+        <span class="tag">${esc(e.category)}</span>
+        <div class="route">${esc(e.from)} <span class="arr">➡</span> ${esc(e.to)}<span class="d">${fmtDate(e.date)}</span></div>
+        <div class="numrow"><div class="num">${fmtNum(e.number)}</div>
+          <button class="copy" data-n="${esc(e.number)}">コピー</button></div></div>`).join("")}
+      <a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">🔍 レターパック追跡番号照会へ</a>
+      <div class="hint">番号をコピー → 照会ページに貼り付け</div>`;
+    $("sheet").scrollTop = 0;
+    $("veil").classList.add("on"); $("sheet").classList.add("on");
+  }
+  function close(){ $("veil").classList.remove("on"); $("sheet").classList.remove("on"); }
+
+  async function copy(btn){
+    const n = btn.dataset.n;
+    try{ await navigator.clipboard.writeText(n); }
+    catch{ const t=document.createElement("textarea"); t.value=n; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    document.querySelectorAll(".copy.ok").forEach(b => { b.classList.remove("ok"); b.textContent = "コピー"; });
+    btn.classList.add("ok"); btn.textContent = "✓ コピー済";
+    const r = btn.getBoundingClientRect(), colors = ["#e11d48","#fb7185","#fbbf24","#16a34a","#0f172a"];
+    for(let k=0;k<14;k++){
+      const s = document.createElement("i"); s.className = "spark";
+      const a = Math.random()*Math.PI*2, d = 40+Math.random()*50;
+      s.style.cssText = `left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${colors[k%5]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;
+      document.body.append(s); setTimeout(() => s.remove(), 750);
+    }
+    navigator.vibrate?.(15);
+  }
+
+  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; month = b.dataset.m; renderChips(); renderList(); });
+  $("q").addEventListener("input", renderList);
+  $("list").addEventListener("click", e => { const b = e.target.closest(".case"); if(b) openCase(b.dataset.id); });
+  $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
+  $("veil").addEventListener("click", close);
+  document.addEventListener("keydown", e => { if(e.key==="Escape") close(); });
+
+  renderChips(); renderList();
 })();
 </script>
 </body>
