@@ -33,7 +33,7 @@ function doGet() {
   var sheets = ss.getSheets()
     .filter(function (s) { return SHEET_NAME_RE.test(s.getName()); })
     .map(function (s) { return { name: s.getName(), values: s.getDataRange().getValues() }; });
-  return json_(buildPayload(sheets, SHOW_FULL_CUSTOMER, readStatuses_(ss), readRegDates_(ss)));
+  return json_(buildPayload(sheets, SHOW_FULL_CUSTOMER, readStatuses_(ss), readRegDates_(ss), readNotes_(ss)));
 }
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -137,12 +137,42 @@ function doPost(e) {
   var out;
   try {
     var req = JSON.parse(e.postData.contents), key = String(req.key || ''), st = String(req.status || '');
-    if (req.action !== 'setStatus') out = { ok: false, error: 'bad-action' };
-    else if (!key || (st && STATUSES.indexOf(st) < 0)) out = { ok: false, error: 'bad-request' };
-    else if (!validKey_(key, validKeys_())) out = { ok: false, error: 'unknown-case' };   // 実在する案件のみ
-    else { setStatus_(key, st); out = { ok: true }; }
+    if (req.action === 'setStatus') {
+      if (!key || (st && STATUSES.indexOf(st) < 0)) out = { ok: false, error: 'bad-request' };
+      else if (!validKey_(key, validKeys_())) out = { ok: false, error: 'unknown-case' };   // 実在する案件のみ
+      else { setStatus_(key, st); out = { ok: true }; }
+    } else if (req.action === 'setNote') {
+      var tx = String(req.text === undefined || req.text === null ? '' : req.text).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').slice(0, NOTE_MAX);
+      if (!key || key.split('|').length !== 2) out = { ok: false, error: 'bad-request' };
+      else if (!validKey_(key, validKeys_())) out = { ok: false, error: 'unknown-case' };
+      else { setNote_(key, tx); out = { ok: true }; }
+    } else out = { ok: false, error: 'bad-action' };
   } catch (err) { out = { ok: false, error: 'exception' }; }
   return json_(out);
+}
+
+/* ---------- 備考（誰でも記入できる） ----------
+ * 案件を開いた最初の画面の「備考」欄 → 「備考」タブに保存（A:キー / B:備考 / C:更新日時）。キーは 決済月|物件名 号室。
+ * 実在する案件のキーだけ受け付ける。最大 NOTE_MAX 文字。誤記入・消去は「備考」タブの変更履歴から戻せる。
+ */
+var NOTE_SHEET = '備考', NOTE_MAX = 500;
+function readNotes_(ss) {
+  var map = {}, sh = ss.getSheetByName(NOTE_SHEET);
+  if (!sh || sh.getLastRow() < 2) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) { if (r[0]) map[String(r[0])] = String(r[1]); });
+  return map;
+}
+function setNote_(key, tx) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(NOTE_SHEET);
+    if (!sh) { sh = ss.insertSheet(NOTE_SHEET); sh.getRange(1, 1, 1, 3).setValues([['キー', '備考', '更新日時']]); sh.getRange('A:B').setNumberFormat('@'); }
+    var n = sh.getLastRow(), row = 0;
+    if (n >= 2) { var keys = sh.getRange(2, 1, n - 1, 1).getValues(); for (var i = 0; i < keys.length; i++) if (String(keys[i][0]) === key) { row = i + 2; break; } }
+    if (!row) row = n + 1;
+    sh.getRange(row, 1, 1, 2).setNumberFormat('@');      // 「=」などで始まる文字を数式にしない
+    sh.getRange(row, 1, 1, 3).setValues([[key, tx, new Date()]]);
+  } finally { lock.releaseLock(); }
 }
 
 function validKeys_() {
@@ -201,7 +231,7 @@ function maskName(v, full) {
   return full || !s ? s : s.split(/[\s　]+/)[0] + ' 様';
 }
 
-function buildPayload(sheets, showFull, statusMap, regMap) {
+function buildPayload(sheets, showFull, statusMap, regMap, noteMap) {
   var cases = [], cats = [], skipped = 0;
   sheets.forEach(function (sh) {
     var nm = sh.name.match(SHEET_NAME_RE), year = nm ? nm[1] : '', monthFromName = nm ? nm[1] + '-' + pad(+nm[2]) : '';
@@ -283,7 +313,7 @@ function buildPayload(sheets, showFull, statusMap, regMap) {
         settlement: settlement, settleDate: sd,
         customer: col.cust !== undefined ? maskName(row[col.cust], showFull) : '',
         staff: col.staff !== undefined ? text(row[col.staff]) : '',
-        bank: col.bank !== undefined ? text(row[col.bank]) : '', entries: entries
+        bank: col.bank !== undefined ? text(row[col.bank]) : '', note: (noteMap && noteMap[key]) || '', entries: entries
       });
     }
   });

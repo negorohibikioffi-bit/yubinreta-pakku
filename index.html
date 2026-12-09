@@ -37,6 +37,18 @@
   h1 small{display:block;font-size:10px;color:var(--sub);font-weight:500;letter-spacing:.3em;text-shadow:none;margin-top:2px}
   h1 small::after{content:"_";color:var(--g);animation:blink 1s steps(1) infinite}
   @media (max-width:430px){ .brand{gap:8px} .logo{width:34px;height:34px} h1{font-size:13.5px;letter-spacing:.02em} h1 small{letter-spacing:.2em} .nav{padding:8px 9px} }
+  .st.s-half{border:1px solid #f0a43a;color:#f0a43a;background:rgba(240,164,58,.1)}
+  .case .cs{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+  .case .cs .st{margin:0;padding:2px 10px;font-size:12px}
+  .note{margin-top:20px;border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(217,182,106,.04)}
+  .note label{display:block;font-size:13px;letter-spacing:.12em;color:var(--sub);font-weight:700;margin-bottom:10px}
+  .note textarea{width:100%;min-height:96px;resize:vertical;background:#0a0805;border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:12px;font:500 16px/1.6 inherit;font-family:inherit}
+  .note textarea:focus{outline:none;border-color:var(--g);box-shadow:var(--glow)}
+  .note .nrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .note .ns{flex:1;font-size:13px;color:var(--sub)}
+  .note .ns.ok{color:var(--g)} .note .ns.err{color:#ff6b6b}
+  .note button{border:1px solid var(--g);background:rgba(217,182,106,.1);color:var(--g);border-radius:10px;padding:10px 20px;font:800 15px inherit;font-family:inherit;cursor:pointer}
+  .note button:active{transform:scale(.95)}
   .menu{flex:none;position:relative;width:44px;height:44px;border:1px solid var(--line);background:rgba(217,182,106,.05);border-radius:10px;display:grid;place-content:center;gap:5px;cursor:pointer;padding:0;transition:transform .25s var(--ease),box-shadow .25s}
   .menu i{display:block;width:20px;height:2px;background:var(--g);border-radius:2px;transition:width .25s var(--ease)}
   .menu:hover{box-shadow:var(--glow)} .menu:active{transform:scale(.92)} .menu:active i:nth-child(2){width:12px}
@@ -322,29 +334,32 @@
   const selHtml = (skey, st, label) => `<label class="stsel mini"><em>${label}</em><select data-status data-skey="${esc(skey)}">${[["","未完了"], ...LEAF_OPTS.map(k => [k, stLabel(k, true)])].map(([k,l]) => `<option value="${k}" ${k===(st==="todo"?"":st)?"selected":""}>${l}</option>`).join("")}</select></label>`;
   const miniSeal = (st, i) => st ? `<span class="seal s-${st} mseal" style="--i:${i||0}"><span>${ST[st][1]}</span></span>` : "";
   const patchCache = (c, skey, val) => { try { const ca = JSON.parse(localStorage.getItem("lp-cache-v1") || "null"); if (ca) { (ca.data.cases || []).forEach(x => { if (x.key === c.key) { x.sub = x.sub || {}; if (val) x.sub[skey] = val; else delete x.sub[skey]; } }); localStorage.setItem("lp-cache-v1", JSON.stringify(ca)); } } catch {} };
+  const patchCacheNote = (c, text) => { try { const ca = JSON.parse(localStorage.getItem("lp-cache-v1") || "null"); if (ca) { (ca.data.cases || []).forEach(x => { if (x.key === c.key) x.note = text; }); localStorage.setItem("lp-cache-v1", JSON.stringify(ca)); } } catch {} };
   const monthLabel = m => { const [y,mm] = m.split("-"); return `${y}年${+mm}月`; };
   const TRACK_URL = "https://trackings.post.japanpost.jp/services/srv/search/input?locale=ja";
 
   let months = [], month = "all";
 
   // ---- 絞り込み（建物管理会社 / 賃貸管理会社 / 金融機関）----
-  const F = {mgmt: "", rent: "", bank: ""}, NONE = "__none__";
+  const F = {st: "", mgmt: "", rent: "", bank: ""}, NONE = "__none__";
   const normCo = v => String(v || "").normalize("NFKC").replace(/[\s　]/g, "").replace(/株式会社|\(株\)|㈱/g, "").toLowerCase();
   const isPerson = v => /(様|さん|殿)$/.test(String(v).normalize("NFKC").replace(/[\s　]/g, ""));
   const isMe = v => /^(弊社|axia)/i.test(String(v).normalize("NFKC").replace(/[\s　]/g, ""));
   // 管理会社名: 発送・返送用の宛先のうち、お客様（〇〇様）でも弊社でもない名前
   const coOf = (c, cat) => { for (const e of c.entries.filter(x => x.category === cat)) for (const n of [e.to, e.from]) if (n && !isPerson(n) && !isMe(n)) return String(n).trim(); return ""; };
-  const SECS = [["mgmt", "建物管理会社", c => coOf(c, "建物管理")], ["rent", "賃貸管理会社", c => coOf(c, "賃貸管理")], ["bank", "金融機関", c => String(c.bank || "").trim()]];
+  const SECS = [["st", "状況", c => caseSt(c)], ["mgmt", "建物管理会社", c => coOf(c, "建物管理")], ["rent", "賃貸管理会社", c => coOf(c, "賃貸管理")], ["bank", "金融機関", c => String(c.bank || "").trim()]];
   const keyOf = v => v ? normCo(v) : NONE;
   const passes = (c, skip) => SECS.every(([k,, fn]) => k === skip || !F[k] || keyOf(fn(c)) === F[k]);
-  const matchQ = c => { const q = $("q").value.trim().toLowerCase(); return !q || [c.name, c.customer, c.staff, c.bank, coOf(c, "建物管理"), coOf(c, "賃貸管理")].join(" ").toLowerCase().includes(q); };
+  const matchQ = c => { const q = $("q").value.trim().toLowerCase(); return !q || [c.name, c.customer, c.staff, c.bank, c.note, coOf(c, "建物管理"), coOf(c, "賃貸管理")].join(" ").toLowerCase().includes(q); };
   const activeCount = () => SECS.filter(([k]) => F[k]).length;
   const optionsOf = k => {
     const fn = SECS.find(x => x[0] === k)[2], m = new Map();
+    if (k === "st") Object.keys(ST).forEach(key => m.set(key, {key, label: ST[key][0], n: 0}));   // 状況は5種類を常に並べる
     D.cases.filter(c => (month === "all" || c.settlement === month) && matchQ(c) && passes(c, k)).forEach(c => {
       const v = fn(c), key = keyOf(v), o = m.get(key) || {key, label: v || "（未入力）", n: 0}; o.n++; m.set(key, o);
     });
     if (F[k] && !m.has(F[k])) m.set(F[k], {key: F[k], label: F[k] === NONE ? "（未入力）" : F[k], n: 0});
+    if (k === "st") return [...m.values()];
     return [...m.values()].sort((a, b) => (a.key === NONE) - (b.key === NONE) || b.n - a.n || a.label.localeCompare(b.label, "ja"));
   };
   const labelOf = (k, key) => key === NONE ? "（未入力）" : ((optionsOf(k).find(o => o.key === key) || {}).label || key);
@@ -379,7 +394,7 @@
       if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; }
       html += `<button class="case st-${caseSt(c)}" style="--i:${i++}" data-id="${esc(c.id)}">
         ${seal(c)}
-        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", (c.entries.length ? `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録` : `<b>追跡番号 未登録</b>`)].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
+        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", (c.entries.length ? `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録` : `<b>追跡番号 未登録</b>`), c.note ? "<b>📝 備考あり</b>" : ""].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div><div class="cs">${catChips(c)}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
         <div class="go">›</div></button>`;
     }
     $("list").innerHTML = html;
@@ -407,6 +422,10 @@
   const ageHtml = (c, e) => { if (entryDone(c, e) || !e.number) return ""; const a = ageOf(c, e); if (!a) return "";
     return `<div class="age a${a.lv}">⏱ ${a.src}から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>`; };
   const caseAge = c => { let best = null; c.entries.forEach(e => { if (entryDone(c, e) || !e.number) return; const a = ageOf(c, e); if (a && (!best || a.d > best.d)) best = a; }); return best; };
+  // 一覧の案件に「建物管理 / 賃貸管理 のどちらが完了か」を出す
+  const CHIP_TXT = {complete: "完了 ✔", half: "一部完了", todo: "未完了", customer: "お客様保有", trouble: "⚠ 異常"};
+  const catChips = c => catsOf(c).filter(cat => BASE_CATS.includes(cat) || c.entries.some(e => e.category === cat))
+    .map(cat => { const st = catSt(c, cat); return `<span class="st s-${st} ${st === "complete" ? "ok" : ""}">${esc(cat)} ${CHIP_TXT[st]}</span>`; }).join("");
   const entryHtml = (e, i, c, skey) => {
     const st = subOf(c, skey), kind = e.kind === "return" ? "return" : "send";
     return `<div class="ent ${kind === 'return' ? 'ret' : ''} ${st === "trouble" ? "st-trouble" : ""}" style="--i:${i}">
@@ -429,8 +448,10 @@
         return `<span class="st s-${ls} ${ls === "complete" ? "ok" : ""}">${label} ${txt}</span>`; };
       return `<button class="pk ${st === "trouble" ? "st-trouble" : ""}" type="button" data-cat="${esc(cat)}" style="--i:${i}">${miniSeal(st, i).replace("mseal", "mseal big")}
         <span class="t2"><div class="nm">${esc(cat)}${FLAGGED.includes(st) || st === "half" || st === "todo" ? ` <span class="flag f-${st}" style="margin-left:6px;vertical-align:middle">${ST[st][0]}</span>` : ""}</div><div class="sm">${chip("発送", "send")}${chip("返送用", "return")}</div></span><span class="arrow">›</span></button>`;
-    }).join("");
+    }).join("") + noteHtml(c);
   }
+  const noteHtml = c => (canEdit() && c.key) ? `<div class="note"><label for="note">📝 備考（誰でも記入できます）</label><textarea id="note" maxlength="500" placeholder="気づいたこと・申し送りなど">${esc(c.note || "")}</textarea>
+    <div class="nrow"><span class="ns" id="nstat"></span><button type="button" id="nsave">保存</button></div></div>` : (c.note ? `<div class="note"><label>📝 備考</label><div>${esc(c.note)}</div></div>` : "");
   function catHtml(c, cat, withBack){
     const es = c.entries.filter(e => e.category === cat), cst = catSt(c, cat);
     const slot = (kind, label) => {
@@ -538,6 +559,21 @@
       toast(String(err.message) === "unknown-case" ? "保存できませんでした（GASの再デプロイを確認）" : "保存できませんでした（通信かGASの再デプロイを確認）", true);
     }
   });
+  // 備考（誰でも記入可）: 入力して枠の外を押す or 「保存」で保存
+  let noteBusy = false;
+  async function saveNote(){
+    const c = D.cases.find(x => x.id === curId), ta = $("note"); if (!c || !ta || noteBusy) return;
+    const text = ta.value.trim(), st = $("nstat"); if (text === (c.note || "")) return;
+    noteBusy = true; st.className = "ns"; st.textContent = "保存中…";
+    try {
+      const r = await post({action: "setNote", key: c.key, text});
+      if (!r.ok) throw new Error(r.error);
+      c.note = text; patchCacheNote(c, text); st.className = "ns ok"; st.textContent = text ? "保存しました ✔" : "削除しました"; renderList();
+    } catch (err) { st.className = "ns err"; st.textContent = String(err.message) === "unknown-case" ? "保存できません（GASの再デプロイを確認）" : "保存できませんでした（通信を確認）"; }
+    noteBusy = false;
+  }
+  $("sheet").addEventListener("change", e => { if (e.target.id === "note") saveNote(); });
+  $("sheet").addEventListener("click", e => { if (e.target.id === "nsave") saveNote(); });
   $("veil").addEventListener("click", close);
   $("sheet").addEventListener("click", e => {
     if (e.target.closest("[data-close]")) return close();
