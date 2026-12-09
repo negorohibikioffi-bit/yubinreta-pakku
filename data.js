@@ -1,4 +1,6 @@
-// 案件データ。編集できるのはリポジトリ書き込み権限を持つ響さんとジャービスのみ。
+// 手入力分の案件データ（スプレッドシートに無い「その他書類」など）。
+// 建物管理・賃貸管理はスプレッドシート(GAS)から自動取得。ここはジャービスが更新する。
+// sample:true の案件は、スプレッドシート連携(config.js の apiUrl)が有効になると表示されない。
 // 画面(index.html)には編集機能なし。ジャービスに依頼 → このファイルを更新 → 反映。
 //
 // categories : 追跡番号の種類（今後ここに追加するだけで画面に反映される）
@@ -10,7 +12,7 @@ window.DATA = {
   categories: ["建物管理", "賃貸管理"],
   cases: [
     {
-      id: "sample-1",
+      id: "sample-1", sample: true,
       name: "【サンプル】港区○○ 1棟マンション",
       settlement: "2026-07",
       entries: [
@@ -19,7 +21,7 @@ window.DATA = {
       ]
     },
     {
-      id: "sample-2",
+      id: "sample-2", sample: true,
       name: "【サンプル】渋谷区□□ 区分マンション",
       settlement: "2026-08",
       entries: [

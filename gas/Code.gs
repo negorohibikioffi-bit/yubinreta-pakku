@@ -1,74 +1,123 @@
 /**
  * レターパック追跡 データ配信（読み取り専用）
  *
- * 使い方
- * 1. 対象スプレッドシートに「追跡番号」タブを作り、1行目に次の見出しを入れる
- *      決済月 | 物件名 | 号室 | 区分 | 宛先 | 発送日 | 追跡番号
- *    - 決済月 : 2026/12 や 2026.12 や 2026-12 のどれでも可（日付セルも可）
- *    - 号室   : 空欄可
- *    - 区分   : 建物管理 / 賃貸管理 / （今後増やす分もそのまま追加できる）
- *    - 宛先   : 「弊社 ➡ ○○」の ○○ 部分
- *    - 発送日 : 日付セル
- *    - 追跡番号 : 12桁（ハイフン・全角可）
- * 2. 拡張機能 → Apps Script に、このファイルを貼り付けて保存
- * 3. デプロイ → 新しいデプロイ → 種類「ウェブアプリ」
- *      実行ユーザー: 自分 / アクセスできるユーザー: 全員
- * 4. 発行された「ウェブアプリのURL」を、リポジトリの config.js の apiUrl に設定
+ * 既存の月別シート（2026.1, 2026.2 … ）をそのまま読む。
+ * 響さんが追加するのは「宛先」「追跡番号」の2列だけ。
  *
- * セキュリティ
- * - このスクリプトは「追跡番号」タブの上記7列だけを読む。お客様氏名・金融機関など他のタブ/列は一切読まない。
- * - 書き込み処理(doPost等)は持たない。URLにアクセスしても読み取りのみ。
- * - ウェブアプリのURLを知る人は誰でも読める点に注意（URLは公開しない）。
+ * 【シートへの列の足し方】
+ *   「建物管理変更書類」「賃貸管理変更書類」それぞれのまとまり（受取日／タスクボール／記入日or発送日）の
+ *   内側に、2行目の見出しとして「宛先」「追跡番号」を挿入する（例: 記入日or発送日の右隣）。
+ *   見出しの文字は「宛先」「追跡番号」とすること。
+ *   ※「追跡番号」の見出しがあるまとまりを、自動で1つの区分として扱う。
+ *     今後 書類の種類を増やすときも、同じ形で列を足せば画面に自動で出る。
+ *
+ * 【読み取る列】（見出しの文字で探すので、列の位置が多少ずれてもOK）
+ *   共通 : 決済日 / お客様氏名 / 物件名 / 号室 / 担当、同行
+ *   各区分: 受取日 / タスクボール / 記入日or発送日 / 宛先 / 追跡番号
+ *   → 金融機関・備考・権利証・データ保管先 などは読まない。
+ *
+ * 【デプロイ】
+ *   拡張機能 → Apps Script に貼り付けて保存 → デプロイ → 新しいデプロイ → ウェブアプリ
+ *   実行ユーザー: 自分 / アクセスできるユーザー: 全員 → 発行URLを config.js の apiUrl に設定
+ *
+ * 【注意】ウェブアプリのURLを知る人は誰でも読める。お客様氏名は既定で「姓＋様」に伏せる(下の設定)。
  */
-var SHEET_NAME = '追跡番号';
-var CATEGORY_ORDER = ['建物管理', '賃貸管理'];
+var SHOW_FULL_CUSTOMER = false;   // true にすると氏名をフルで返す（公開範囲に注意）
+var SHEET_NAME_RE = /^(\d{4})\.(\d{1,2})$/;   // 月別シート名: 2026.12
 
 function doGet() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-  var payload = sheet
-    ? buildPayload(sheet.getDataRange().getValues(), Session.getScriptTimeZone())
-    : { error: 'sheet-not-found', categories: CATEGORY_ORDER, cases: [] };
-  return ContentService.createTextOutput(JSON.stringify(payload))
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets()
+    .filter(function (s) { return SHEET_NAME_RE.test(s.getName()); })
+    .map(function (s) { return { name: s.getName(), values: s.getDataRange().getValues() }; });
+  return ContentService.createTextOutput(JSON.stringify(buildPayload(sheets, SHOW_FULL_CUSTOMER)))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+/* ---------- 以下は副作用なしの変換処理（Nodeでもテスト可能） ---------- */
 function pad(n) { return (n < 10 ? '0' : '') + n; }
+function clean(v) { return String(v === null || v === undefined ? '' : v).replace(/[\s　]/g, ''); }
+function text(v) { return String(v === null || v === undefined ? '' : v).trim(); }
 
-function toDate(v) {            // -> 'YYYY-MM-DD' | ''
+function toDate(v, year) {      // -> 'YYYY-MM-DD' | ''
   if (v instanceof Date) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
-  var m = String(v).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
-  return m ? m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]) : '';
-}
-function toMonth(v) {           // -> 'YYYY-MM' | ''
-  if (v instanceof Date) return v.getFullYear() + '-' + pad(v.getMonth() + 1);
-  var m = String(v).match(/(\d{4})\D+(\d{1,2})/);
-  return m ? m[1] + '-' + pad(+m[2]) : '';
+  var s = text(v), m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (m) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+  m = s.match(/(\d{1,2})\D+(\d{1,2})/);              // 年なし「12/7」→ シートの年を補う
+  return m && year ? year + '-' + pad(+m[1]) + '-' + pad(+m[2]) : '';
 }
 function toNumber(v) {          // 全角→半角し数字のみ。12桁でなければ ''
-  var s = String(v).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/\D/g, '');
+  var s = String(v === null || v === undefined ? '' : v)
+    .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/\D/g, '');
   return s.length === 12 ? s : '';
 }
+function maskName(v, full) {
+  var s = text(v);
+  return full || !s ? s : s.split(/[\s　]+/)[0] + ' 様';
+}
 
-/** values: getValues() の2次元配列（1行目=見出し）。副作用なし・テスト可能。 */
-function buildPayload(values) {
-  var head = values[0].map(function (h) { return String(h).trim(); });
-  var col = {};
-  ['決済月', '物件名', '号室', '区分', '宛先', '発送日', '追跡番号'].forEach(function (k) { col[k] = head.indexOf(k); });
-  var cases = {}, order = [], cats = CATEGORY_ORDER.slice(), skipped = 0;
+function buildPayload(sheets, showFull) {
+  var cases = [], cats = [], skipped = 0;
+  sheets.forEach(function (sh) {
+    var nm = sh.name.match(SHEET_NAME_RE), year = nm ? nm[1] : '', monthFromName = nm ? nm[1] + '-' + pad(+nm[2]) : '';
+    var v = sh.values, hr = -1, r, c;
+    for (r = 0; r < Math.min(v.length, 15) && hr < 0; r++)
+      for (c = 0; c < v[r].length; c++) if (clean(v[r][c]) === '決済日') { hr = r; break; }
+    if (hr < 0 || hr + 1 >= v.length) return;
+    var top = v[hr], sub = v[hr + 1], width = top.length, col = {}, groups = [];
 
-  values.slice(1).forEach(function (r) {
-    if (r.every(function (c) { return c === '' || c === null; })) return;
-    var month = toMonth(r[col['決済月']]), name = String(r[col['物件名']] || '').trim();
-    var room = col['号室'] >= 0 ? String(r[col['号室']] || '').trim() : '';
-    var cat = String(r[col['区分']] || '').trim(), num = toNumber(r[col['追跡番号']]);
-    if (!month || !name || !cat || !num) { skipped++; return; }
-    if (cats.indexOf(cat) < 0) cats.push(cat);
-    var title = room ? name + ' ' + room : name, id = month + '|' + title;
-    if (!cases[id]) { cases[id] = { id: id, name: title, settlement: month, entries: [] }; order.push(id); }
-    cases[id].entries.push({
-      category: cat, from: '弊社', to: String(r[col['宛先']] || '').trim(),
-      date: toDate(r[col['発送日']]), number: num
+    for (c = 0; c < width; c++) {
+      var t = clean(top[c]);
+      if (!t) continue;
+      if (t === '決済日') col.date = c;
+      else if (t.indexOf('お客様') === 0) col.cust = c;
+      else if (t === '物件名') col.name = c;
+      else if (t === '号室') col.room = c;
+      else if (t.indexOf('担当') === 0) col.staff = c;
+      groups.push({ label: text(top[c]), start: c });
+    }
+    groups.forEach(function (g, i) { g.end = (i + 1 < groups.length ? groups[i + 1].start : width) - 1; });
+
+    var cg = [];   // 「追跡番号」列を持つまとまり = 区分
+    groups.forEach(function (g) {
+      var f = {};
+      for (var k = g.start; k <= g.end; k++) {
+        var s = clean(sub[k]);
+        if (s.indexOf('受取日') === 0) f.recv = k;
+        else if (s === 'タスクボール') f.ball = k;
+        else if (s.indexOf('記入日') === 0 || s.indexOf('発送日') === 0) f.sent = k;
+        else if (s === '宛先') f.to = k;
+        else if (s === '追跡番号') f.num = k;
+      }
+      if (f.num === undefined) return;
+      f.cat = g.label.replace(/[\s　]/g, '').replace(/変更書類$|書類$/, '') || g.label;
+      if (cats.indexOf(f.cat) < 0) cats.push(f.cat);
+      cg.push(f);
     });
+    if (col.name === undefined || !cg.length) return;
+
+    for (r = hr + 2; r < v.length; r++) {
+      var row = v[r], name = text(row[col.name]);
+      if (!name) continue;
+      var room = col.room !== undefined ? text(row[col.room]) : '';
+      var sd = col.date !== undefined ? toDate(row[col.date], year) : '';
+      var entries = [];
+      cg.forEach(function (f) {
+        var num = toNumber(row[f.num]), to = f.to !== undefined ? text(row[f.to]) : '',
+            sent = f.sent !== undefined ? toDate(row[f.sent], year) : '',
+            recv = f.recv !== undefined ? toDate(row[f.recv], year) : '',
+            ball = f.ball !== undefined ? text(row[f.ball]) : '';
+        if (!num && !to && !sent) return;          // 何も入っていない区分は出さない
+        entries.push({ category: f.cat, from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num });
+      });
+      if (!entries.length) { skipped++; continue; }
+      cases.push({
+        id: sh.name + '|' + (r + 1), name: room ? name + ' ' + room : name,
+        settlement: (sd ? sd.slice(0, 7) : monthFromName), settleDate: sd,
+        customer: col.cust !== undefined ? maskName(row[col.cust], showFull) : '',
+        staff: col.staff !== undefined ? text(row[col.staff]) : '', entries: entries
+      });
+    }
   });
-  return { categories: cats, cases: order.map(function (k) { return cases[k]; }), skipped: skipped };
+  return { categories: cats, cases: cases, skipped: skipped };
 }
