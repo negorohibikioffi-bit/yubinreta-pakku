@@ -25,6 +25,8 @@
          border-bottom:1px solid var(--line);animation:drop .6s var(--ease) both}
   .brand{display:flex;align-items:center;gap:12px}
   .logo{width:48px;height:48px;object-fit:contain;animation:pulse 2.6s ease-in-out infinite}
+  .nav{margin-left:auto;color:var(--g);text-decoration:none;border:1px solid var(--line);padding:8px 11px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;transition:transform .25s var(--ease),box-shadow .25s}
+  .nav:hover{box-shadow:var(--glow)} .nav:active{transform:scale(.93)}
   h1{font-size:18px;margin:0;color:var(--g);letter-spacing:.06em;text-shadow:0 0 10px rgba(217,182,106,.6);animation:flick 6s infinite}
   h1 small{display:block;font-size:10px;color:var(--sub);font-weight:500;letter-spacing:.3em;text-shadow:none;margin-top:2px}
   h1 small::after{content:"_";color:var(--g);animation:blink 1s steps(1) infinite}
@@ -99,7 +101,7 @@
 <body>
 <canvas id="rain"></canvas>
 <header>
-  <div class="brand"><img class="logo" src="logo.png" alt="AXIA JAPAN"><h1>LETTERPACK TRACKER<small>AXIA JAPAN</small></h1></div>
+  <div class="brand"><img class="logo" src="logo.png" alt="AXIA JAPAN"><h1>LETTERPACK TRACKER<small>AXIA JAPAN</small></h1><a class="nav" href="zipcode.html">〒 住所検索</a></div>
   <div class="chips" id="chips"></div>
 </header>
 <main>

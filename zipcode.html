@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0805">
+<link rel="icon" href="logo.png">
+<title>住所→郵便番号 | AXIA JAPAN</title>
+<style>
+  :root{--bg:#0a0805;--card:rgba(24,18,8,.72);--ink:#f6ecd6;--sub:#9a8660;--line:rgba(217,182,106,.22);--g:#d9b66a;--glow:0 0 18px rgba(217,182,106,.35);--ease:cubic-bezier(.2,.9,.25,1.2)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:ui-monospace,"SF Mono",Menlo,"Hiragino Sans","Noto Sans JP",monospace;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+  #rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.28;pointer-events:none}
+  body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
+  header,main{position:relative;z-index:2}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.92),rgba(10,8,5,.7));backdrop-filter:blur(10px);padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;animation:drop .6s var(--ease) both}
+  .logo{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(217,182,106,.55))}
+  h1{font-size:17px;margin:0;color:var(--g);letter-spacing:.06em;text-shadow:0 0 10px rgba(217,182,106,.6);flex:1}
+  h1 small{display:block;font-size:10px;color:var(--sub);font-weight:500;letter-spacing:.25em;text-shadow:none;margin-top:2px}
+  .back{color:var(--g);text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;transition:transform .25s var(--ease),box-shadow .25s}
+  .back:hover{box-shadow:var(--glow)} .back:active{transform:scale(.93)}
+  main{max-width:720px;margin:0 auto;padding:14px 14px 50px}
+  .lead{color:var(--sub);font-size:12px;margin:4px 2px 12px;letter-spacing:.04em}
+  textarea{width:100%;min-height:100px;resize:vertical;padding:13px 14px;font:15px/1.6 inherit;font-family:inherit;color:var(--ink);background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;outline:none;transition:box-shadow .2s,border-color .2s}
+  textarea::placeholder{color:var(--sub)}
+  textarea:focus{border-color:var(--g);box-shadow:var(--glow)}
+  .bar{display:flex;gap:8px;align-items:center;margin:10px 0 16px;flex-wrap:wrap}
+  #status{flex:1;min-width:160px;color:var(--sub);font-size:11px;letter-spacing:.05em}
+  button{font:700 13px inherit;font-family:inherit;border:1px solid var(--g);background:transparent;color:var(--g);border-radius:10px;padding:9px 14px;cursor:pointer;transition:transform .2s var(--ease),background .25s,color .25s,box-shadow .25s}
+  button:hover{background:rgba(217,182,106,.12);box-shadow:var(--glow)} button:active{transform:scale(.92)}
+  button.pri{background:var(--g);color:#1a1405}
+  button.ok{background:var(--g);color:#1a1405;animation:pop .45s var(--ease)}
+  .res{border:1px solid var(--line);background:var(--card);backdrop-filter:blur(4px);border-radius:16px;padding:14px 16px;margin-bottom:12px;opacity:0;animation:rise .5s var(--ease) forwards}
+  .q{color:var(--sub);font-size:12px;word-break:break-all;margin-bottom:6px}
+  .cand{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+  .cand:first-of-type{border-top:0}
+  .zip{font-size:27px;font-weight:800;letter-spacing:.05em;color:#fff;text-shadow:0 0 14px rgba(217,182,106,.4);min-width:150px}
+  .addr{flex:1;min-width:170px;font-size:14px}
+  .note{border:1px solid rgba(255,180,80,.4);color:#ffc57a;font-size:12px;border-radius:8px;padding:7px 10px;margin-top:8px;background:rgba(255,160,40,.07)}
+  .none{color:#ffc57a;font-size:13px}
+  .foot{color:var(--sub);font-size:11px;margin-top:22px;line-height:1.7}
+  @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes drop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<header>
+  <img class="logo" src="logo.png" alt="AXIA JAPAN">
+  <h1>ADDRESS → ZIP<small>住所から郵便番号</small></h1>
+  <a class="back" href="./">‹ 追跡</a>
+</header>
+<main>
+  <p class="lead">住所を入力すると郵便番号が出ます。1行に1住所で、複数まとめて貼り付けもOK。都道府県は省略可。</p>
+  <textarea id="in" placeholder="例）東京都港区六本木6丁目10番1号&#10;大阪市北区梅田3-1-1" autofocus></textarea>
+  <div class="bar">
+    <span id="status">データ読み込み中…</span>
+    <button id="copyAll" class="pri" type="button">全件コピー</button>
+    <button id="clear" type="button">クリア</button>
+  </div>
+  <div id="out"></div>
+  <p class="foot">郵便番号データは日本郵便の公開データ（2026年11月版）に基づきます。丁目・番地で番号が分かれる町域や、大口事業所・ビルの個別番号は候補が複数出る場合があります。契約書・重説などに記載する前に、必ず日本郵便の郵便番号検索などで最終確認をしてください。</p>
+</main>
+<script>
+(function(){
+  var rows=[], ready=false;
+  var $in=document.getElementById('in'), $out=document.getElementById('out'), $st=document.getElementById('status');
+  var KN={'〇':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  function kanjiNum(m){
+    if(m.indexOf('十')<0){var s='';for(var i=0;i<m.length;i++)s+=KN[m[i]];return s;}
+    var p=m.split('十'),t=p[0]===''?1:KN[p[0]],o=p[1]===''?0:KN[p[1]];
+    return String(t*10+o);
+  }
+  function norm(s){
+    s=s.normalize('NFKC').replace(/[\s,、]/g,'');
+    s=s.replace(/[‐‑–—―−－]/g,'-');
+    s=s.replace(/[〇一二三四五六七八九十]+/g,kanjiNum);
+    s=s.replace(/[ヶヵケ]/g,'ケ').replace(/大字/g,'');
+    return s;
+  }
+  function fmt(z){return z.slice(0,3)+'-'+z.slice(3);}
+  function load(){
+    fetch('postcode.tsv').then(function(r){return r.text();}).then(function(t){
+      var lines=t.split('\n');
+      for(var i=0;i<lines.length;i++){
+        var f=lines[i].split('\t');if(f.length<3)continue;
+        var full=norm(f[1]+f[2]+(f[3]||''));
+        rows.push({z:f[0],p:f[1],c:f[2],t:f[3]||'',k:full,k2:full.slice(norm(f[1]).length)});
+      }
+      ready=true;$st.textContent=rows.length.toLocaleString()+' 件のデータを読み込みました';
+      run();
+    }).catch(function(){$st.textContent='データの読み込みに失敗しました';});
+  }
+  function lookup(line){
+    var s=norm(line),best=0,hits=[];
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i],l=0;
+      if(s.indexOf(r.k)===0)l=r.k.length;
+      else if(r.k2.length>=2&&s.indexOf(r.k2)===0)l=r.k2.length;
+      if(!l)continue;
+      if(l>best){best=l;hits=[r];}else if(l===best)hits.push(r);
+    }
+    return hits;
+  }
+  function esc(s){return s.replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  var current=[];
+  function run(){
+    if(!ready)return;
+    var lines=$in.value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    current=lines.map(function(q){return{q:q,hits:lookup(q)};});
+    var h='';
+    current.forEach(function(it,idx){
+      h+='<div class="res" style="animation-delay:'+(idx*60)+'ms"><div class="q">'+esc(it.q)+'</div>';
+      if(!it.hits.length){
+        h+='<div class="none">該当する郵便番号が見つかりません。都道府県・市区町村・町名の表記を確認してください。</div>';
+      }else{
+        it.hits.forEach(function(r,j){
+          h+='<div class="cand"><div class="zip">〒'+fmt(r.z)+'</div><div class="addr">'+esc(r.p+r.c+r.t)+'</div><button type="button" data-copy="'+idx+':'+j+'">コピー</button></div>';
+        });
+        if(it.hits.length>1)h+='<div class="note">同じ町域に複数の郵便番号があります。丁目・番地・ビル名で番号が分かれるため、残りの住所に合うものを選んでください。</div>';
+        else if(!it.hits[0].t)h+='<div class="note">町域まで特定できませんでした。市区町村全体の代表番号です。町名の表記を確認してください。</div>';
+      }
+      h+='</div>';
+    });
+    $out.innerHTML=h;
+  }
+  function copy(text,btn){
+    function done(){var o=btn.textContent;btn.classList.add('ok');btn.textContent='✓ コピー済';setTimeout(function(){btn.classList.remove('ok');btn.textContent=o;},1200);}
+    function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}
+    try{navigator.clipboard.writeText(text).then(done,fallback);}catch(e){fallback();}
+  }
+  $out.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-copy]');if(!b)return;
+    var p=b.dataset.copy.split(':'),r=current[+p[0]].hits[+p[1]];copy(fmt(r.z),b);
+  });
+  document.getElementById('copyAll').addEventListener('click',function(){
+    copy(current.map(function(it){return it.q+'\t'+(it.hits.length?it.hits.map(function(r){return fmt(r.z);}).join(' / '):'該当なし');}).join('\n'),this);
+  });
+  document.getElementById('clear').addEventListener('click',function(){$in.value='';run();$in.focus();});
+  var timer;$in.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,150);});
+
+  (function(){
+    var cv=document.getElementById('rain'),cx=cv.getContext('2d'),G='ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄ0123456789AXIA';
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    var cols,drops,fs=16;
+    function size(){cv.width=innerWidth;cv.height=innerHeight;cols=Math.ceil(cv.width/fs);drops=[];for(var i=0;i<cols;i++)drops.push(Math.random()*-50);}
+    size();addEventListener('resize',size);
+    setInterval(function(){
+      if(document.hidden)return;
+      cx.fillStyle='rgba(10,8,5,.12)';cx.fillRect(0,0,cv.width,cv.height);cx.font=fs+'px monospace';
+      drops.forEach(function(y,i){
+        cx.fillStyle=Math.random()<.04?'#f6ecd6':'#d9b66a';
+        cx.fillText(G[Math.floor(Math.random()*G.length)],i*fs,y*fs);
+        drops[i]=(y*fs>cv.height&&Math.random()>.975)?0:y+1;
+      });
+    },60);
+  })();
+  load();
+})();
+</script>
+</body>
+</html>
