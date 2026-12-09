@@ -5,7 +5,8 @@
 //
 // categories : 追跡番号の種類（今後ここに追加するだけで画面に反映される）
 // settlement : 決済月 "YYYY-MM"
-// entries    : { category, from, to, date: "YYYY-MM-DD", number: "12桁" }
+// entries    : { category, from, to, date: "YYYY-MM-DD", number: "12桁", kind: "return" }
+//              ※返送用は kind:"return" を付け、from=相手先 / to="弊社" にする
 //
 // ※以下はサンプル（ダミー番号）。実データに差し替える。
 window.DATA = {

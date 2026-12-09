@@ -9,6 +9,7 @@
  *       建物管理宛先 | 建物管理追跡番号 | 賃貸管理宛先 | 賃貸管理追跡番号
  *   ※ 「建物管理」「賃貸管理」の部分は、既存の「建物管理変更書類」「賃貸管理変更書類」と同じ区分名にする。
  *     これで 受取日/タスクボール/発送日 と宛先・追跡番号が区分ごとにつながる。
+ *   ※ 返送用レターパックは「建物管理返送追跡番号」「賃貸管理返送追跡番号」を足す（画面では「宛先 ➡ 弊社」で表示）。
  *   ※ 今後 書類の種類を増やすときも「○○宛先」「○○追跡番号」を足せば、画面に自動で出る。
  *   ※ 区分名なしの「宛先」「追跡番号」だけの場合は、その列が属するまとまり（例: レターパック）を1つの区分として扱う。
  *
@@ -97,6 +98,8 @@ function buildPayload(sheets, showFull) {
         else if (s2 === 'タスクボール') slot(gc).ball = k;
         else if (s2.indexOf('記入日') === 0 || s2.indexOf('発送日') === 0) slot(gc).sent = k;
         else {
+          var rm = s2.match(/^(.*?)返送用?追跡番号$/);      // 例: 建物管理返送追跡番号 / 返送用追跡番号
+          if (rm) { slot(rm[1] ? rm[1] : gc).ret = k; continue; }
           var m = s2.match(/^(.*?)(宛先|追跡番号)$/);
           if (!m) continue;
           f = slot(m[1] ? m[1] : gc);
@@ -104,7 +107,7 @@ function buildPayload(sheets, showFull) {
         }
       }
     });
-    var cg = order.map(function (k) { return byCat[k]; }).filter(function (f) { return f.num !== undefined; });
+    var cg = order.map(function (k) { return byCat[k]; }).filter(function (f) { return f.num !== undefined || f.ret !== undefined; });
     cg.forEach(function (f) { if (cats.indexOf(f.cat) < 0) cats.push(f.cat); });
     if (col.name === undefined || !cg.length) return;
 
@@ -119,8 +122,10 @@ function buildPayload(sheets, showFull) {
             sent = f.sent !== undefined ? toDate(row[f.sent], year) : '',
             recv = f.recv !== undefined ? toDate(row[f.recv], year) : '',
             ball = f.ball !== undefined ? text(row[f.ball]) : '';
-        if (!num && !to && !sent) return;          // 何も入っていない区分は出さない
-        entries.push({ category: f.cat, from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num });
+        var rnum = f.ret !== undefined ? toNumber(row[f.ret]) : '';
+        if (!num && !to && !sent && !rnum) return;   // 何も入っていない区分は出さない
+        if (num || to || sent) entries.push({ category: f.cat, kind: 'send', from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num });
+        if (rnum) entries.push({ category: f.cat, kind: 'return', from: to, to: '弊社', date: '', received: '', ball: '', number: rnum });  // 返送用: 宛先 ➡ 弊社
       });
       if (!entries.length) { skipped++; continue; }
       cases.push({
