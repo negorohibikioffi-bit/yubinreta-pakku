@@ -120,16 +120,17 @@
 <main>
   <input class="search" id="q" type="search" placeholder="物件名で検索">
   <div id="list"></div>
-  <footer>閲覧専用 ・ 更新はジャービスにご依頼ください</footer>
+  <footer id="foot">閲覧専用 ・ 更新はジャービスにご依頼ください</footer>
 </main>
 
 <div class="veil" id="veil"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 
 <script src="data.js"></script>
+<script src="config.js"></script>
 <script>
 (() => {
-  const D = window.DATA || {cases:[]};
+  let D = window.DATA || {categories:[], cases:[]};
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmtNum = n => String(n).replace(/(\d{4})(\d{4})(\d{4})/, "$1-$2-$3");
@@ -137,8 +138,9 @@
   const monthLabel = m => { const [y,mm] = m.split("-"); return `${y}年${+mm}月`; };
   const TRACK_URL = "https://trackings.post.japanpost.jp/services/srv/search/input?locale=ja";
 
-  const months = [...new Set(D.cases.map(c => c.settlement))].sort().reverse();
-  let month = "all";
+  let months = [], month = "all";
+  const calcMonths = () => { months = [...new Set(D.cases.map(c => c.settlement))].sort().reverse(); if (month !== "all" && !months.includes(month)) month = "all"; };
+  calcMonths();
 
   function renderChips(){
     const n = m => D.cases.filter(c => m === "all" || c.settlement === m).length;
@@ -202,6 +204,26 @@
   $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
   $("veil").addEventListener("click", close);
   document.addEventListener("keydown", e => { if(e.key==="Escape") close(); });
+
+  // スプレッドシート連携（GAS）: 取得 → 描画。失敗時は前回データ → data.js の順で表示
+  (() => {
+    const url = (window.CONFIG || {}).apiUrl, KEY = "lp-cache-v1", foot = $("foot");
+    if (!url) return;
+    const hhmm = t => new Date(t).toLocaleTimeString("ja-JP", {hour:"2-digit", minute:"2-digit"});
+    const apply = (data, t, label) => {
+      D = data; calcMonths(); renderChips(); renderList();
+      foot.textContent = `${label} ${hhmm(t)} ・ 閲覧専用`;
+    };
+    try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c) apply(c.data, c.t, "前回取得"); } catch {}
+    foot.textContent = "スプレッドシートと同期中…";
+    fetch(url, {cache: "no-store"}).then(r => r.json()).then(data => {
+      if (!data || !Array.isArray(data.cases)) throw new Error("bad payload");
+      const t = Date.now(); localStorage.setItem(KEY, JSON.stringify({data, t})); apply(data, t, "スプレッドシート同期済");
+    }).catch(() => {
+      let c = null; try { c = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+      foot.textContent = c ? `同期できず前回取得分を表示（${hhmm(c.t)}）・ 閲覧専用` : "同期できませんでした（サンプルデータ表示中）・ 閲覧専用";
+    });
+  })();
 
   // Matrix rain
   (() => {
