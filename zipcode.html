@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0a0805">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="追跡">
 <link rel="icon" href="logo.png">
 <title>住所→郵便番号 | AXIA JAPAN</title>
 <style>
@@ -15,7 +21,7 @@
   #rain{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:.28;pointer-events:none}
   body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
   header,main{position:relative;z-index:2}
-  header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.92),rgba(10,8,5,.7));backdrop-filter:blur(10px);padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;animation:drop .6s var(--ease) both}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.92),rgba(10,8,5,.7));backdrop-filter:blur(10px);padding:calc(16px + env(safe-area-inset-top)) 18px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;animation:drop .6s var(--ease) both}
   .logo{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(217,182,106,.55))}
   h1{font-size:20px;margin:0;color:var(--g);letter-spacing:.06em;text-shadow:0 0 10px rgba(217,182,106,.6);flex:1}
   h1 small{display:block;font-size:10px;color:var(--sub);font-weight:500;letter-spacing:.25em;text-shadow:none;margin-top:2px}

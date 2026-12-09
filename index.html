@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0a0805">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="追跡">
 <link rel="icon" href="logo.png">
 <title>レターパック追跡 | AXIA JAPAN</title>
 <style>
@@ -21,7 +27,7 @@
   body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;
        background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65))}
   header,main{position:relative;z-index:2}
-  header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.92),rgba(10,8,5,.7));backdrop-filter:blur(10px);padding:18px 18px 10px;
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.92),rgba(10,8,5,.7));backdrop-filter:blur(10px);padding:calc(18px + env(safe-area-inset-top)) 18px 10px;
          border-bottom:1px solid var(--line);animation:drop .6s var(--ease) both}
   .brand{display:flex;align-items:center;gap:12px}
   .logo{width:48px;height:48px;object-fit:contain;animation:pulse 2.6s ease-in-out infinite}
@@ -67,8 +73,14 @@
 
   .veil{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:10}
   .veil.on{opacity:1;pointer-events:auto}
+  .x{position:sticky;top:0;z-index:3;float:right;margin:-2px -4px 0 8px;width:46px;height:46px;border-radius:50%;border:1px solid var(--g);background:rgba(10,8,5,.92);color:var(--g);
+     font-family:inherit;font-size:28px;font-weight:700;line-height:1;display:grid;place-items:center;padding:0;box-shadow:var(--glow);cursor:pointer}
+  .x:active{transform:scale(.88)}
+  .back2{width:100%;margin-top:14px;padding:18px;border-radius:16px;border:1px solid var(--g);background:transparent;color:var(--g);font:800 17px inherit;font-family:inherit;cursor:pointer}
+  .back2:active{transform:scale(.97);background:rgba(217,182,106,.12)}
+  .reload{display:block;margin:6px auto 0;border:1px solid var(--line);background:transparent;color:var(--sub);border-radius:10px;padding:10px 18px;font:700 13px inherit;font-family:inherit;cursor:pointer}
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:720px;margin:0 auto;background:rgba(14,11,6,.97);border:1px solid var(--line);border-bottom:0;
-         border-radius:24px 24px 0 0;box-shadow:0 -10px 50px rgba(217,182,106,.15);max-height:90vh;overflow:auto;
+         border-radius:24px 24px 0 0;box-shadow:0 -10px 50px rgba(217,182,106,.15);max-height:calc(100dvh - env(safe-area-inset-top) - 96px);overscroll-behavior:contain;overflow:auto;
          padding:10px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .5s var(--ease)}
   .sheet.on{transform:none}
   .grab{width:44px;height:4px;border-radius:9px;background:var(--g2);opacity:.6;margin:2px auto 14px}
@@ -130,6 +142,7 @@
   <input class="search" id="q" type="search" placeholder="物件名で検索">
   <div id="list"></div>
   <footer id="foot">閲覧専用 ・ 更新はジャービスにご依頼ください</footer>
+  <button class="reload" id="reload" type="button">↻ 最新に更新</button>
 </main>
 
 <div class="veil" id="veil"></div>
@@ -178,7 +191,7 @@
     const c = D.cases.find(x => x.id === id); if(!c) return;
     const order = D.categories;
     const es = [...c.entries].sort((a,b) => order.indexOf(a.category) - order.indexOf(b.category));
-    $("sheet").innerHTML = `<div class="grab"></div>
+    $("sheet").innerHTML = `<div class="grab"></div><button class="x" type="button" data-close aria-label="閉じる">✕</button>
       <h2>${esc(c.name)}</h2><div class="sub">${monthLabel(c.settlement)} 決済</div>
       <div class="info">${c.settleDate ? `<span class="pill"><em>決済日</em>${fmtDate(c.settleDate)}</span>` : ""}${c.customer ? `<span class="pill"><em>お客様</em>${esc(c.customer)}</span>` : ""}${c.staff ? `<span class="pill"><em>担当・同行</em>${esc(c.staff)}</span>` : ""}</div>
       ${es.map((e,i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
@@ -188,11 +201,15 @@
         ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
           <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`).join("")}
       <a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
-      <div class="hint">番号をコピー → 照会ページに貼り付け</div>`;
+      <div class="hint">番号をコピー → 照会ページに貼り付け</div>
+      <button class="back2" type="button" data-close>‹ 一覧に戻る</button>`;
     $("sheet").scrollTop = 0;
     $("veil").classList.add("on"); $("sheet").classList.add("on");
+    if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, "");
   }
-  function close(){ $("veil").classList.remove("on"); $("sheet").classList.remove("on"); }
+  function hide(){ $("veil").classList.remove("on"); const sh = $("sheet"); sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("on"); }
+  function close(){ if (history.state && history.state.sheet) history.back(); else hide(); }   // 戻る操作(スワイプ/戻るボタン)でも閉じる
+  addEventListener("popstate", hide);
 
   async function copy(btn){
     const n = btn.dataset.n;
@@ -215,6 +232,21 @@
   $("list").addEventListener("click", e => { const b = e.target.closest(".case"); if(b) openCase(b.dataset.id); });
   $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
   $("veil").addEventListener("click", close);
+  $("sheet").addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
+  $("reload").addEventListener("click", () => location.reload());
+  // 下スワイプで閉じる（シートが先頭までスクロールされているとき）
+  (() => {
+    const sh = $("sheet"); let y0 = null, dy = 0;
+    sh.addEventListener("touchstart", e => { y0 = sh.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, {passive: true});
+    sh.addEventListener("touchmove", e => {
+      if (y0 === null) return; dy = e.touches[0].clientY - y0;
+      if (dy > 0) { sh.style.transition = "none"; sh.style.transform = `translateY(${dy}px)`; }
+    }, {passive: true});
+    sh.addEventListener("touchend", () => {
+      if (y0 === null) return; y0 = null; sh.style.transition = "";
+      if (dy > 110) close(); else sh.style.transform = "";
+    });
+  })();
   document.addEventListener("keydown", e => { if(e.key==="Escape") close(); });
 
   // data.js の手入力分（その他書類など）とスプレッドシート分を合体。sample:true は連携時に隠す
