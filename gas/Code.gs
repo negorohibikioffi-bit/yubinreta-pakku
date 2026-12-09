@@ -6,10 +6,11 @@
  *
  * 【シートへの列の足し方】
  *   2行目の見出しに、区分名つきで次の列を足す（並ぶ位置はどこでもOK、見出しの文字で探す）。
- *       建物管理宛先 | 建物管理追跡番号 | 賃貸管理宛先 | 賃貸管理追跡番号
+ *       建物管理宛先 | 建物管理追跡番号 | 建物管理返送用宛先 | 建物管理返送追跡番号
+ *       賃貸管理宛先 | 賃貸管理追跡番号 | 賃貸管理返送用宛先 | 賃貸管理返送追跡番号
  *   ※ 「建物管理」「賃貸管理」の部分は、既存の「建物管理変更書類」「賃貸管理変更書類」と同じ区分名にする。
  *     これで 受取日/タスクボール/発送日 と宛先・追跡番号が区分ごとにつながる。
- *   ※ 返送用レターパックは「建物管理返送追跡番号」「賃貸管理返送追跡番号」を足す（画面では「宛先 ➡ 弊社」で表示）。
+ *   ※ 返送用は「○○返送用宛先」「○○返送追跡番号」（画面では「宛先 ➡ 返送用宛先」。返送用宛先が空なら弊社）。
  *   ※ 今後 書類の種類を増やすときも「○○宛先」「○○追跡番号」を足せば、画面に自動で出る。
  *   ※ 区分名なしの「宛先」「追跡番号」だけの場合は、その列が属するまとまり（例: レターパック）を1つの区分として扱う。
  *
@@ -98,6 +99,8 @@ function buildPayload(sheets, showFull) {
         else if (s2 === 'タスクボール') slot(gc).ball = k;
         else if (s2.indexOf('記入日') === 0 || s2.indexOf('発送日') === 0) slot(gc).sent = k;
         else {
+          var rt = s2.match(/^(.*?)返送用?宛先$/);        // 例: 建物管理返送用宛先（返送の宛先。空なら弊社）
+          if (rt) { slot(rt[1] ? rt[1] : gc).retTo = k; continue; }
           var rm = s2.match(/^(.*?)返送用?追跡番号$/);      // 例: 建物管理返送追跡番号 / 返送用追跡番号
           if (rm) { slot(rm[1] ? rm[1] : gc).ret = k; continue; }
           var m = s2.match(/^(.*?)(宛先|追跡番号)$/);
@@ -122,10 +125,11 @@ function buildPayload(sheets, showFull) {
             sent = f.sent !== undefined ? toDate(row[f.sent], year) : '',
             recv = f.recv !== undefined ? toDate(row[f.recv], year) : '',
             ball = f.ball !== undefined ? text(row[f.ball]) : '';
-        var rnum = f.ret !== undefined ? toNumber(row[f.ret]) : '';
-        if (!num && !to && !sent && !rnum) return;   // 何も入っていない区分は出さない
-        if (num || to || sent) entries.push({ category: f.cat, kind: 'send', from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num });
-        if (rnum) entries.push({ category: f.cat, kind: 'return', from: to, to: '弊社', date: '', received: '', ball: '', number: rnum });  // 返送用: 宛先 ➡ 弊社
+        var rnum = f.ret !== undefined ? toNumber(row[f.ret]) : '',
+            rto = f.retTo !== undefined ? text(row[f.retTo]) : '';
+        // 宛先か追跡番号が入った区分だけ出す（発送日だけの行は出さない）
+        if (num || to) entries.push({ category: f.cat, kind: 'send', from: '弊社', to: to, date: sent, received: recv, ball: ball, number: num });
+        if (rnum || rto) entries.push({ category: f.cat, kind: 'return', from: to, to: rto || '弊社', date: '', received: '', ball: '', number: rnum });  // 返送用: 宛先 ➡ 返送用宛先(既定:弊社)
       });
       if (!entries.length) { skipped++; continue; }
       cases.push({
