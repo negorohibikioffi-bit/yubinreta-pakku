@@ -132,6 +132,10 @@
   .s-complete{--sc:#f6d77e;--sg:rgba(246,215,126,.45)}
   .s-customer{--sc:#5eead4;--sg:rgba(94,234,212,.4)}
   .s-trouble{--sc:#ff453a;--sg:rgba(255,69,58,.55)}
+  .s-half{--sc:#ffa94d;--sg:rgba(255,169,77,.4)}
+  .s-half span{background:conic-gradient(rgba(255,169,77,.45) 0 50%,rgba(0,0,0,.3) 0 100%)}   /* 半分だけ塗った印 */
+  .s-todo{--sc:#a8957a;--sg:rgba(168,149,122,.2)}
+  .s-todo span{border-style:dashed;box-shadow:none;text-shadow:none;opacity:.9}               /* 破線の印 */
   .s-trouble span{animation:throb 1s ease-in-out infinite}
   .flag{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.14em;padding:3px 10px;border-radius:6px;margin-bottom:6px;border:1px solid var(--sc);color:var(--sc);background:rgba(0,0,0,.35)}
   .flag.f-complete{--sc:#f6d77e;background:rgba(246,215,126,.14)}
@@ -200,22 +204,23 @@
   const fmtDate = d => { const [y,m,dd] = d.split("-").map(Number); return `${y}/${m}/${dd}`; };
   const who = x => (x === "弊社" ? "AXIA" : x);
   const title = c => `${esc(c.name)}${c.customer ? ` <span class="cu">${esc(c.customer)}</span>` : ""}`;
-  const ST = {complete:["完全完了","完"], half:["一つ完了",""], todo:["未完了",""], customer:["お客様保有","客"], trouble:["異常事態","!"]};
-  const STAMPED = ["complete","customer","trouble"];            // ハンコを押す状態。一つ完了/未完了は何も付けない
+  const ST = {complete:["完全完了","完"], half:["一つ完了","半"], todo:["未完了","未"], customer:["お客様保有","客"], trouble:["異常事態","!"]};
+  const STAMPED = ["complete","half","todo","customer","trouble"];   // ハンコを押す状態（5種類。未設定のときだけ▣）
+  const FLAGGED = ["complete","customer","trouble"];                  // 案件名の上にラベルも出す状態
   const API = (window.CONFIG || {}).apiUrl || "";
   let curId = null;
   const canEdit = () => !!API;                                   // 誰でも変更できる（URLを知っている人）
   const post = body => fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}).then(r => r.json());
   let toastT; const toast = (t, err) => { const el = $("toast"); el.textContent = t; el.className = "toast on" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); };
   const seal = c => STAMPED.includes(c.status) ? `<div class="ic seal s-${c.status}"><span>${ST[c.status][1]}</span></div>` : `<div class="ic">▣</div>`;
-  const flag = c => STAMPED.includes(c.status) ? `<div class="flag f-${c.status}">${ST[c.status][0]}</div>` : "";
+  const flag = c => FLAGGED.includes(c.status) ? `<div class="flag f-${c.status}">${ST[c.status][0]}</div>` : "";
   function stHead(c){
     const st = c.status || "";
     let h = "";
     if (st === "trouble") h += `<div class="bn trouble"><b>⚠ 異常事態 ⚠</b></div>`;
     else if (st === "complete" || st === "customer") h += `<div class="bn ${st}">${st === "complete" ? "✔ " : ""}${ST[st][0]}</div>`;
     if (canEdit() && c.key) h += `<label class="stsel"><em>完了状況</em><select data-status>${[["","（未設定）"], ...Object.entries(ST).map(([k,v]) => [k, v[0]])].map(([k,l]) => `<option value="${k}" ${k===st?"selected":""}>${l}</option>`).join("")}</select></label>`;
-    else if (st && !STAMPED.includes(st)) h += `<div class="info"><span class="pill"><em>完了状況</em>${ST[st][0]}</span></div>`;
+    else if (st && !FLAGGED.includes(st)) h += `<div class="info"><span class="pill"><em>完了状況</em>${ST[st][0]}</span></div>`;
     return h;
   }
   const patchCache = (key, st) => { try { const c = JSON.parse(localStorage.getItem("lp-cache-v1") || "null"); if (c) { (c.data.cases || []).forEach(x => { if (x.key === key) x.status = st; }); localStorage.setItem("lp-cache-v1", JSON.stringify(c)); } } catch {} };
