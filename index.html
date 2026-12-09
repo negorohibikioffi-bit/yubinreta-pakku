@@ -184,6 +184,15 @@
   .st.s-trouble{border:1px solid #ff4d4d;color:#ff6b6b;background:rgba(255,77,77,.12)}
   .st.s-todo{border:1px dashed var(--line);color:var(--sub);background:none}
   .ent.ph{border-style:dashed;background:transparent}
+  .age{display:inline-block;margin:10px 0 0;padding:4px 12px;border-radius:99px;font-size:14px;font-weight:800;letter-spacing:.05em;border:1px solid var(--ac,var(--line));color:var(--ac,var(--sub));background:var(--ab,transparent)}
+  .age b{font-size:15px}
+  .age.a0{--ac:#9a937f}
+  .age.a1{--ac:#d9b66a;--ab:rgba(217,182,106,.12)}
+  .age.a2{--ac:#f0a43a;--ab:rgba(240,164,58,.14)}
+  .age.a3{--ac:#ff8a3d;--ab:rgba(255,138,61,.15)}
+  .age.a4{--ac:#ff5c5c;--ab:rgba(255,92,92,.16)}
+  .age.a5{--ac:#fff;--ab:#d92d20;border-color:#ff453a;animation:throb 1.2s ease-in-out infinite}
+  .case .age{margin:6px 0 0;padding:2px 10px;font-size:12px}
 
   .ent{position:relative}
   .mseal{position:absolute;top:12px;right:12px;--sz:46px}
@@ -303,7 +312,7 @@
       if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; }
       html += `<button class="case st-${caseSt(c)}" style="--i:${i++}" data-id="${esc(c.id)}">
         ${seal(c)}
-        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div></div>
+        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div>${(() => { const a = caseAge(c); return a ? `<div class="age a${a.lv}">⏱ 発送から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>` : ""; })()}</div>
         <div class="go">›</div></button>`;
     }
     $("list").innerHTML = html;
@@ -312,6 +321,19 @@
   let view = "picker", depth = 1, curCat = null;
   const BASE_CATS = ["建物管理", "賃貸管理"];
   const catsOf = c => [...BASE_CATS, ...new Set(c.entries.map(e => e.category).filter(x => !BASE_CATS.includes(x)))];   // 常に2つ縦に並べる。他の区分は後ろに追加
+  // 経過時間: 発送日から数える（1週間/2週間/1ヶ月/2ヶ月/3ヶ月の節目で色が変わる）。返送用は発送日を引き継ぐ
+  const AGES = [[90,"3ヶ月"],[60,"2ヶ月"],[30,"1ヶ月"],[14,"2週間"],[7,"1週間"]];
+  const daysSince = d => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(d || ""); if (!m) return null; const n = new Date(); return Math.floor((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(+m[1], +m[2]-1, +m[3])) / 864e5); };
+  const baseDate = (c, e) => e.date || (c.entries.find(x => x.category === e.category && x.kind !== "return" && x.date) || {}).date || "";
+  const ageOf = (c, e) => {
+    const d = daysSince(baseDate(c, e)); if (d === null || d < 0) return null;
+    const hit = AGES.find(([n]) => d >= n), lv = hit ? 5 - AGES.indexOf(hit) : 0;
+    return {d, lv, label: hit ? hit[1] : ""};
+  };
+  const entryDone = (c, e) => subOf(c, `${e.category}|${e.kind === "return" ? "return" : "send"}`) === "complete";
+  const ageHtml = (c, e) => { if (entryDone(c, e) || !e.number) return ""; const a = ageOf(c, e); if (!a) return "";
+    return `<div class="age a${a.lv}">⏱ 発送から <b>${a.d}日</b>${a.label ? ` ・ ${a.label}経過` : ""}</div>`; };
+  const caseAge = c => { let best = null; c.entries.forEach(e => { if (entryDone(c, e) || !e.number) return; const a = ageOf(c, e); if (a && (!best || a.d > best.d)) best = a; }); return best; };
   const entryHtml = (e, i, c, skey) => {
     const st = subOf(c, skey), kind = e.kind === "return" ? "return" : "send";
     return `<div class="ent ${kind === 'return' ? 'ret' : ''} ${st === "trouble" ? "st-trouble" : ""}" style="--i:${i}">
@@ -321,7 +343,8 @@
         <div class="route">${esc(who(e.from) || "宛先未入力")} <span class="arr">➡</span> ${esc(who(e.to) || "宛先未入力")}${e.date ? `<span class="d">${fmtDate(e.date)}</span>` : ""}</div>
         ${(e.received || e.ball) ? `<div class="meta2">${e.received ? `<span class="pill"><em>受取日</em>${esc(/^\d{4}-/.test(e.received) ? fmtDate(e.received) : e.received)}</span>` : ""}${e.ball ? `<span class="pill"><em>タスクボール</em>${esc(who(e.ball))}</span>` : ""}</div>` : ""}
         ${e.number ? `<div class="numrow"><div class="num">${fmtNum(e.number)}</div>
-          <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}</div>`;
+          <button class="copy" data-n="${esc(e.number)}">コピー</button></div>` : `<div class="nonum">追跡番号 未登録</div>`}
+        ${ageHtml(c, e)}</div>`;
   };
   function pickerHtml(c){
     return `<div class="pick-t">どちらを確認しますか？</div>` + catsOf(c).map((cat, i) => {
