@@ -122,6 +122,44 @@
   @keyframes wlogo{to{opacity:1;transform:scale(1.08)}}
   #list.leave{animation:leave .16s ease-in forwards}
   @keyframes leave{to{opacity:0;transform:translateY(-10px);filter:blur(4px)}}
+
+  /* ===== 案件のハンコ（完了状況） ===== */
+  .seal{border:0!important;background:transparent!important;position:relative;
+        animation:slam .65s cubic-bezier(.2,1.4,.3,1) both;animation-delay:calc(var(--i,0)*55ms + 420ms)}
+  .seal span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:24px;letter-spacing:0;
+             border:3px double var(--sc);color:var(--sc);background:radial-gradient(circle,rgba(0,0,0,.35),transparent 70%);
+             box-shadow:0 0 14px var(--sg),inset 0 0 10px var(--sg);transform:rotate(-12deg);text-shadow:0 0 8px var(--sg)}
+  .s-complete{--sc:#f6d77e;--sg:rgba(246,215,126,.45)}
+  .s-customer{--sc:#5eead4;--sg:rgba(94,234,212,.4)}
+  .s-trouble{--sc:#ff453a;--sg:rgba(255,69,58,.55)}
+  .s-trouble span{animation:throb 1s ease-in-out infinite}
+  .flag{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.14em;padding:3px 10px;border-radius:6px;margin-bottom:6px;border:1px solid var(--sc);color:var(--sc);background:rgba(0,0,0,.35)}
+  .flag.f-complete{--sc:#f6d77e;background:rgba(246,215,126,.14)}
+  .flag.f-customer{--sc:#5eead4;background:rgba(94,234,212,.12)}
+  .flag.f-trouble{--sc:#fff;background:#d92d20;border-color:#ff453a;animation:throb 1s ease-in-out infinite}
+  .case.st-complete{border-color:rgba(246,215,126,.55);box-shadow:0 0 0 1px rgba(246,215,126,.15),0 6px 22px rgba(246,215,126,.12)}
+  .case.st-customer{border-color:rgba(94,234,212,.5);box-shadow:0 0 18px rgba(94,234,212,.12)}
+  .case.st-trouble{border:2px solid #ffb800;background:repeating-linear-gradient(135deg,rgba(255,184,0,.16) 0 14px,rgba(255,59,48,.16) 14px 28px),var(--card);
+                   animation:rise .55s var(--ease) forwards,siren 1.4s ease-in-out infinite;animation-delay:calc(var(--i)*55ms),0s}
+  .bn{margin:0 0 14px;padding:12px 14px;border-radius:14px;text-align:center;font-weight:900;font-size:17px;letter-spacing:.12em;animation:rise .45s var(--ease) both}
+  .bn.complete{color:#2b2000;background:linear-gradient(135deg,#f6d77e,#d9b66a);box-shadow:0 0 22px rgba(246,215,126,.4)}
+  .bn.customer{color:#022b27;background:linear-gradient(135deg,#5eead4,#2dd4bf);box-shadow:0 0 22px rgba(94,234,212,.35)}
+  .bn.trouble{padding:6px;background:repeating-linear-gradient(135deg,#ffcc00 0 14px,#1a1a1a 14px 28px);box-shadow:0 0 28px rgba(255,59,48,.5)}
+  .bn.trouble b{display:block;padding:11px;border-radius:9px;background:#d92d20;color:#fff;font-size:19px;animation:throb 1s ease-in-out infinite}
+  .sheet.trouble{border-color:#ff453a;box-shadow:0 -10px 70px rgba(255,59,48,.45)}
+  .stsel{display:block;margin:0 2px 16px}
+  .stsel em{display:block;font-style:normal;font-size:12px;color:var(--sub);letter-spacing:.1em;margin-bottom:6px}
+  .stsel select{width:100%;appearance:none;-webkit-appearance:none;padding:16px 44px 16px 16px;border-radius:14px;border:1px solid var(--g);background:rgba(0,0,0,.5);color:var(--ink);
+                font:700 18px inherit;font-family:inherit;box-shadow:var(--glow);
+                background-image:linear-gradient(45deg,transparent 50%,var(--g) 50%),linear-gradient(135deg,var(--g) 50%,transparent 50%);
+                background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px;background-repeat:no-repeat}
+  .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,30px);z-index:200;background:var(--g);color:#1a1405;font-weight:800;padding:12px 20px;border-radius:99px;
+         opacity:0;pointer-events:none;transition:opacity .25s,transform .35s var(--ease);box-shadow:var(--glow);max-width:92vw;text-align:center;white-space:nowrap;font-size:14px}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:#ff453a;color:#fff}
+  @keyframes slam{0%{opacity:0;transform:scale(2.6) rotate(-30deg)}55%{opacity:1;transform:scale(.88) rotate(3deg)}100%{opacity:1;transform:none}}
+  @keyframes throb{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45)}}
+  @keyframes siren{0%,100%{box-shadow:0 0 0 rgba(255,59,48,0)}50%{box-shadow:0 0 26px rgba(255,59,48,.65)}}
   @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
   @keyframes drop{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
   @keyframes pulse{0%,100%{filter:drop-shadow(0 0 4px rgba(217,182,106,.35))}50%{filter:drop-shadow(0 0 14px rgba(240,212,138,.95))}}
@@ -145,8 +183,10 @@
   <div id="list"></div>
   <footer id="foot">閲覧専用 ・ 更新はジャービスにご依頼ください</footer>
   <button class="reload" id="reload" type="button">↻ 最新に更新</button>
+  <button class="reload" id="login" type="button">🔒 編集ログイン</button>
 </main>
 
+<div class="toast" id="toast"></div>
 <div class="veil" id="veil"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 
@@ -161,6 +201,25 @@
   const fmtDate = d => { const [y,m,dd] = d.split("-").map(Number); return `${y}/${m}/${dd}`; };
   const who = x => (x === "弊社" ? "AXIA" : x);
   const title = c => `${esc(c.name)}${c.customer ? ` <span class="cu">${esc(c.customer)}</span>` : ""}`;
+  const ST = {complete:["完全完了","完"], half:["一つ完了",""], todo:["未完了",""], customer:["お客様保有","客"], trouble:["異常事態","!"]};
+  const STAMPED = ["complete","customer","trouble"];            // ハンコを押す状態。一つ完了/未完了は何も付けない
+  const API = (window.CONFIG || {}).apiUrl || "";
+  let pass = localStorage.getItem("lp-pass") || "", curId = null;
+  const canEdit = () => !!pass && !!API;
+  const post = body => fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, passcode: pass})}).then(r => r.json());
+  let toastT; const toast = (t, err) => { const el = $("toast"); el.textContent = t; el.className = "toast on" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); };
+  const seal = c => STAMPED.includes(c.status) ? `<div class="ic seal s-${c.status}"><span>${ST[c.status][1]}</span></div>` : `<div class="ic">▣</div>`;
+  const flag = c => STAMPED.includes(c.status) ? `<div class="flag f-${c.status}">${ST[c.status][0]}</div>` : "";
+  function stHead(c){
+    const st = c.status || "";
+    let h = "";
+    if (st === "trouble") h += `<div class="bn trouble"><b>⚠ 異常事態 ⚠</b></div>`;
+    else if (st === "complete" || st === "customer") h += `<div class="bn ${st}">${st === "complete" ? "✔ " : ""}${ST[st][0]}</div>`;
+    if (canEdit() && c.key) h += `<label class="stsel"><em>完了状況</em><select data-status>${[["","（未設定）"], ...Object.entries(ST).map(([k,v]) => [k, v[0]])].map(([k,l]) => `<option value="${k}" ${k===st?"selected":""}>${l}</option>`).join("")}</select></label>`;
+    else if (st && !STAMPED.includes(st)) h += `<div class="info"><span class="pill"><em>完了状況</em>${ST[st][0]}</span></div>`;
+    return h;
+  }
+  const patchCache = (key, st) => { try { const c = JSON.parse(localStorage.getItem("lp-cache-v1") || "null"); if (c) { (c.data.cases || []).forEach(x => { if (x.key === key) x.status = st; }); localStorage.setItem("lp-cache-v1", JSON.stringify(c)); } } catch {} };
   const monthLabel = m => { const [y,mm] = m.split("-"); return `${y}年${+mm}月`; };
   const TRACK_URL = "https://trackings.post.japanpost.jp/services/srv/search/input?locale=ja";
 
@@ -183,9 +242,9 @@
     let html = "", last = "", i = 0;
     for(const c of rows){
       if(c.settlement !== last){ html += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; }
-      html += `<button class="case" style="--i:${i++}" data-id="${esc(c.id)}">
-        <div class="ic">▣</div>
-        <div class="t"><div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div></div>
+      html += `<button class="case ${c.status ? "st-" + c.status : ""}" style="--i:${i++}" data-id="${esc(c.id)}">
+        ${seal(c)}
+        <div class="t">${flag(c)}<div class="n">${title(c)}</div><div class="s">${[c.settleDate ? fmtDate(c.settleDate)+" 決済" : "", c.staff ? "担当 "+c.staff : "", `<b>${c.entries.filter(e=>e.number).length}/${c.entries.length}</b>件 番号登録`].filter(Boolean).map(x => x.startsWith("<b>") ? x : esc(x)).join(" ・ ")}</div></div>
         <div class="go">›</div></button>`;
     }
     $("list").innerHTML = html;
@@ -197,6 +256,7 @@
     const es = [...c.entries].sort((a,b) => order.indexOf(a.category) - order.indexOf(b.category));
     $("sheet").innerHTML = `<div class="grab"></div><button class="x" type="button" data-close aria-label="閉じる">✕</button>
       <h2>${title(c)}</h2><div class="sub">${monthLabel(c.settlement)}決済</div>
+      <div id="sthead">${stHead(c)}</div>
       <div class="info">${c.settleDate ? `<span class="pill"><em>決済日</em>${fmtDate(c.settleDate)}</span>` : ""}${c.staff ? `<span class="pill"><em>担当・同行</em>${esc(c.staff)}</span>` : ""}</div>
       ${es.map((e,i) => `<div class="ent ${e.kind==='return' ? 'ret' : ''}" style="--i:${i}">
         <span class="tag">${esc(e.category)}</span>${e.kind === "return" ? ' <span class="tag rt">↩ 返送用</span>' : ""}
@@ -207,11 +267,12 @@
       <a class="link" href="${TRACK_URL}" target="_blank" rel="noopener">⌕ レターパック追跡番号照会へ</a>
       <div class="hint">番号をコピー → 照会ページに貼り付け</div>
       <button class="back2" type="button" data-close>‹ 一覧に戻る</button>`;
+    curId = id; $("sheet").classList.toggle("trouble", c.status === "trouble");
     $("sheet").scrollTop = 0;
     $("veil").classList.add("on"); $("sheet").classList.add("on");
     if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, "");
   }
-  function hide(){ $("veil").classList.remove("on"); const sh = $("sheet"); sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("on"); }
+  function hide(){ $("veil").classList.remove("on"); const sh = $("sheet"); sh.style.transition = ""; sh.style.transform = ""; sh.classList.remove("on", "trouble"); }
   function close(){ if (history.state && history.state.sheet) history.back(); else hide(); }   // 戻る操作(スワイプ/戻るボタン)でも閉じる
   addEventListener("popstate", hide);
 
@@ -235,6 +296,40 @@
   $("q").addEventListener("input", renderList);
   $("list").addEventListener("click", e => { const b = e.target.closest(".case"); if(b) openCase(b.dataset.id); });
   $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
+
+  // 完了状況の変更（パスコード認証済みの端末のみ）
+  $("sheet").addEventListener("change", async e => {
+    const sel = e.target.closest("select[data-status]"); if (!sel) return;
+    const c = D.cases.find(x => x.id === curId); if (!c) return;
+    const prev = c.status || "", val = sel.value;
+    c.status = val; $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", val === "trouble"); renderList(); toast("保存中…");
+    try {
+      const r = await post({action: "setStatus", key: c.key, status: val});
+      if (!r.ok) throw new Error(r.error);
+      patchCache(c.key, val); toast(val ? `「${ST[val][0]}」に更新しました` : "未設定に戻しました");
+    } catch (err) {
+      c.status = prev; $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", prev === "trouble"); renderList();
+      toast(String(err.message) === "bad-passcode" ? "パスコードが変わっています。ログインし直してください" : "保存できませんでした（GASの再デプロイを確認）", true);
+    }
+  });
+  // 編集ログイン / 解除
+  const setLoginLabel = () => { $("login").textContent = canEdit() ? "🔓 編集中（タップで解除）" : "🔒 編集ログイン"; };
+  $("login").addEventListener("click", async () => {
+    if (!API) return toast("スプレッドシート連携が未設定です", true);
+    if (pass) { pass = ""; localStorage.removeItem("lp-pass"); setLoginLabel(); return toast("編集モードを解除しました"); }
+    const p = prompt("編集パスコードを入力してください"); if (!p) return;
+    pass = p;
+    try {
+      const r = await post({action: "auth"});
+      if (!r.ok) throw new Error(r.error);
+      localStorage.setItem("lp-pass", p); setLoginLabel(); toast("編集モードになりました");
+    } catch (err) {
+      pass = ""; setLoginLabel();
+      const m = {"bad-passcode":"パスコードが違います", "locked":"ロック中です（10分後にやり直してください）", "passcode-not-set":"GAS側のパスコードが未設定です"}[err.message];
+      toast(m || "通信できません（GASの再デプロイを確認）", true);
+    }
+  });
+  setLoginLabel();
   $("veil").addEventListener("click", close);
   $("sheet").addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
   $("reload").addEventListener("click", () => location.reload());

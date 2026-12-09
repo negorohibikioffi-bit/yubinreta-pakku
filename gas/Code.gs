@@ -33,8 +33,62 @@ function doGet() {
   var sheets = ss.getSheets()
     .filter(function (s) { return SHEET_NAME_RE.test(s.getName()); })
     .map(function (s) { return { name: s.getName(), values: s.getDataRange().getValues() }; });
-  return ContentService.createTextOutput(JSON.stringify(buildPayload(sheets, SHOW_FULL_CUSTOMER)))
-    .setMimeType(ContentService.MimeType.JSON);
+  return json_(buildPayload(sheets, SHOW_FULL_CUSTOMER, readStatuses_(ss)));
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- 案件の完了状況（書き込み） ----------
+ * 画面のプルダウンから変更 → doPost → 「状態」タブに保存（A:キー / B:状態 / C:更新日時）。
+ * 書き込みには編集パスコードが必要。事前に Apps Script の
+ *   プロジェクトの設定 → スクリプト プロパティ → 「EDIT_PASSCODE」に好きなパスコードを登録する。
+ * 未設定の間は、誰も書き込めない（読み取り専用のまま）。
+ * 状態の値: complete=完全完了 / half=一つ完了 / todo=未完了 / customer=お客様保有 / trouble=異常事態 / 空=未設定
+ */
+var STATUS_SHEET = '状態';
+var STATUSES = ['complete', 'half', 'todo', 'customer', 'trouble'];
+
+function readStatuses_(ss) {
+  var map = {}, sh = ss.getSheetByName(STATUS_SHEET);
+  if (!sh || sh.getLastRow() < 2) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    if (r[0] && STATUSES.indexOf(String(r[1])) >= 0) map[String(r[0])] = String(r[1]);
+  });
+  return map;
+}
+
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse(e.postData.contents), props = PropertiesService.getScriptProperties(),
+        cache = CacheService.getScriptCache(), pass = props.getProperty('EDIT_PASSCODE');
+    var fails = Number(cache.get('fails') || 0);
+    if (!pass) out = { ok: false, error: 'passcode-not-set' };
+    else if (fails >= 10) out = { ok: false, error: 'locked' };            // 連続失敗で10分ロック
+    else if (String(req.passcode) !== pass) { cache.put('fails', String(fails + 1), 600); out = { ok: false, error: 'bad-passcode' }; }
+    else if (req.action === 'auth') { cache.remove('fails'); out = { ok: true }; }
+    else if (req.action === 'setStatus') {
+      var key = String(req.key || ''), st = String(req.status || '');
+      if (!key || key.length > 300 || (st && STATUSES.indexOf(st) < 0)) out = { ok: false, error: 'bad-request' };
+      else { setStatus_(key, st); out = { ok: true }; }
+    } else out = { ok: false, error: 'bad-action' };
+  } catch (err) { out = { ok: false, error: 'exception' }; }
+  return json_(out);
+}
+
+function setStatus_(key, st) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(STATUS_SHEET);
+    if (!sh) { sh = ss.insertSheet(STATUS_SHEET); sh.getRange(1, 1, 1, 3).setValues([['キー', '状態', '更新日時']]); sh.getRange('A:A').setNumberFormat('@'); }
+    var n = sh.getLastRow(), row = 0;
+    if (n >= 2) {
+      var keys = sh.getRange(2, 1, n - 1, 1).getValues();
+      for (var i = 0; i < keys.length; i++) if (String(keys[i][0]) === key) { row = i + 2; break; }
+    }
+    if (!row) row = n + 1;
+    sh.getRange(row, 1, 1, 3).setValues([[key, st, new Date()]]);
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------- 以下は副作用なしの変換処理（Nodeでもテスト可能） ---------- */
@@ -59,7 +113,7 @@ function maskName(v, full) {
   return full || !s ? s : s.split(/[\s　]+/)[0] + ' 様';
 }
 
-function buildPayload(sheets, showFull) {
+function buildPayload(sheets, showFull, statusMap) {
   var cases = [], cats = [], skipped = 0;
   sheets.forEach(function (sh) {
     var nm = sh.name.match(SHEET_NAME_RE), year = nm ? nm[1] : '', monthFromName = nm ? nm[1] + '-' + pad(+nm[2]) : '';
@@ -132,9 +186,11 @@ function buildPayload(sheets, showFull) {
         if (rnum || rto) entries.push({ category: f.cat, kind: 'return', from: to, to: rto || '弊社', date: '', received: '', ball: '', number: rnum });  // 返送用: 宛先 ➡ 返送用宛先(既定:弊社)
       });
       if (!entries.length) { skipped++; continue; }
+      var cname = room ? name + ' ' + room : name;
+      var settlement = sd ? sd.slice(0, 7) : monthFromName, key = settlement + '|' + cname;   // 状態タブのキー
       cases.push({
-        id: sh.name + '|' + (r + 1), name: room ? name + ' ' + room : name,
-        settlement: (sd ? sd.slice(0, 7) : monthFromName), settleDate: sd,
+        id: sh.name + '|' + (r + 1), key: key, status: (statusMap && statusMap[key]) || '', name: cname,
+        settlement: settlement, settleDate: sd,
         customer: col.cust !== undefined ? maskName(row[col.cust], showFull) : '',
         staff: col.staff !== undefined ? text(row[col.staff]) : '', entries: entries
       });
