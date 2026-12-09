@@ -183,7 +183,6 @@
   <div id="list"></div>
   <footer id="foot">閲覧専用 ・ 更新はジャービスにご依頼ください</footer>
   <button class="reload" id="reload" type="button">↻ 最新に更新</button>
-  <button class="reload" id="login" type="button">🔒 編集ログイン</button>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -204,9 +203,9 @@
   const ST = {complete:["完全完了","完"], half:["一つ完了",""], todo:["未完了",""], customer:["お客様保有","客"], trouble:["異常事態","!"]};
   const STAMPED = ["complete","customer","trouble"];            // ハンコを押す状態。一つ完了/未完了は何も付けない
   const API = (window.CONFIG || {}).apiUrl || "";
-  let pass = localStorage.getItem("lp-pass") || "", curId = null;
-  const canEdit = () => !!pass && !!API;
-  const post = body => fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, passcode: pass})}).then(r => r.json());
+  let curId = null;
+  const canEdit = () => !!API;                                   // 誰でも変更できる（URLを知っている人）
+  const post = body => fetch(API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}).then(r => r.json());
   let toastT; const toast = (t, err) => { const el = $("toast"); el.textContent = t; el.className = "toast on" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); };
   const seal = c => STAMPED.includes(c.status) ? `<div class="ic seal s-${c.status}"><span>${ST[c.status][1]}</span></div>` : `<div class="ic">▣</div>`;
   const flag = c => STAMPED.includes(c.status) ? `<div class="flag f-${c.status}">${ST[c.status][0]}</div>` : "";
@@ -297,7 +296,7 @@
   $("list").addEventListener("click", e => { const b = e.target.closest(".case"); if(b) openCase(b.dataset.id); });
   $("sheet").addEventListener("click", e => { const b = e.target.closest(".copy"); if(b) copy(b); });
 
-  // 完了状況の変更（パスコード認証済みの端末のみ）
+  // 完了状況の変更（誰でも可）
   $("sheet").addEventListener("change", async e => {
     const sel = e.target.closest("select[data-status]"); if (!sel) return;
     const c = D.cases.find(x => x.id === curId); if (!c) return;
@@ -309,27 +308,9 @@
       patchCache(c.key, val); toast(val ? `「${ST[val][0]}」に更新しました` : "未設定に戻しました");
     } catch (err) {
       c.status = prev; $("sthead").innerHTML = stHead(c); $("sheet").classList.toggle("trouble", prev === "trouble"); renderList();
-      toast(String(err.message) === "bad-passcode" ? "パスコードが変わっています。ログインし直してください" : "保存できませんでした（GASの再デプロイを確認）", true);
+      toast(String(err.message) === "unknown-case" ? "この案件は見つかりませんでした（スプレッドシートの変更？）" : "保存できませんでした（通信かGASの再デプロイを確認）", true);
     }
   });
-  // 編集ログイン / 解除
-  const setLoginLabel = () => { $("login").textContent = canEdit() ? "🔓 編集中（タップで解除）" : "🔒 編集ログイン"; };
-  $("login").addEventListener("click", async () => {
-    if (!API) return toast("スプレッドシート連携が未設定です", true);
-    if (pass) { pass = ""; localStorage.removeItem("lp-pass"); setLoginLabel(); return toast("編集モードを解除しました"); }
-    const p = prompt("編集パスコードを入力してください"); if (!p) return;
-    pass = p;
-    try {
-      const r = await post({action: "auth"});
-      if (!r.ok) throw new Error(r.error);
-      localStorage.setItem("lp-pass", p); setLoginLabel(); toast("編集モードになりました");
-    } catch (err) {
-      pass = ""; setLoginLabel();
-      const m = {"bad-passcode":"パスコードが違います", "locked":"ロック中です（10分後にやり直してください）", "passcode-not-set":"GAS側のパスコードが未設定です"}[err.message];
-      toast(m || "通信できません（GASの再デプロイを確認）", true);
-    }
-  });
-  setLoginLabel();
   $("veil").addEventListener("click", close);
   $("sheet").addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
   $("reload").addEventListener("click", () => location.reload());

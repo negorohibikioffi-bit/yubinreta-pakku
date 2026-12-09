@@ -40,9 +40,8 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 /* ---------- 案件の完了状況（書き込み） ----------
  * 画面のプルダウンから変更 → doPost → 「状態」タブに保存（A:キー / B:状態 / C:更新日時）。
- * 書き込みには編集パスコードが必要。事前に Apps Script の
- *   プロジェクトの設定 → スクリプト プロパティ → 「EDIT_PASSCODE」に好きなパスコードを登録する。
- * 未設定の間は、誰も書き込めない（読み取り専用のまま）。
+ * URLを知っている人は誰でも変更できる（パスコードなし）。
+ * 悪用対策として、シートに実在する案件のキー以外は書き込まない。誤変更は「状態」タブの変更履歴から戻せる。
  * 状態の値: complete=完全完了 / half=一つ完了 / todo=未完了 / customer=お客様保有 / trouble=異常事態 / 空=未設定
  */
 var STATUS_SHEET = '状態';
@@ -60,20 +59,21 @@ function readStatuses_(ss) {
 function doPost(e) {
   var out;
   try {
-    var req = JSON.parse(e.postData.contents), props = PropertiesService.getScriptProperties(),
-        cache = CacheService.getScriptCache(), pass = props.getProperty('EDIT_PASSCODE');
-    var fails = Number(cache.get('fails') || 0);
-    if (!pass) out = { ok: false, error: 'passcode-not-set' };
-    else if (fails >= 10) out = { ok: false, error: 'locked' };            // 連続失敗で10分ロック
-    else if (String(req.passcode) !== pass) { cache.put('fails', String(fails + 1), 600); out = { ok: false, error: 'bad-passcode' }; }
-    else if (req.action === 'auth') { cache.remove('fails'); out = { ok: true }; }
-    else if (req.action === 'setStatus') {
-      var key = String(req.key || ''), st = String(req.status || '');
-      if (!key || key.length > 300 || (st && STATUSES.indexOf(st) < 0)) out = { ok: false, error: 'bad-request' };
-      else { setStatus_(key, st); out = { ok: true }; }
-    } else out = { ok: false, error: 'bad-action' };
+    var req = JSON.parse(e.postData.contents), key = String(req.key || ''), st = String(req.status || '');
+    if (req.action !== 'setStatus') out = { ok: false, error: 'bad-action' };
+    else if (!key || (st && STATUSES.indexOf(st) < 0)) out = { ok: false, error: 'bad-request' };
+    else if (!validKeys_()[key]) out = { ok: false, error: 'unknown-case' };   // 実在する案件のみ
+    else { setStatus_(key, st); out = { ok: true }; }
   } catch (err) { out = { ok: false, error: 'exception' }; }
   return json_(out);
+}
+
+function validKeys_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), map = {};
+  var sheets = ss.getSheets().filter(function (s) { return SHEET_NAME_RE.test(s.getName()); })
+    .map(function (s) { return { name: s.getName(), values: s.getDataRange().getValues() }; });
+  buildPayload(sheets, false, {}).cases.forEach(function (c) { map[c.key] = true; });
+  return map;
 }
 
 function setStatus_(key, st) {
