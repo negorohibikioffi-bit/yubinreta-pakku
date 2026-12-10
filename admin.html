@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0805">
+<link rel="icon" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<title>管理画面 | AXIA JAPAN</title>
+<style>
+  :root{
+    --bg:#0a0805; --card:rgba(24,18,8,.78); --ink:#f6ecd6; --sub:#9a8660; --line:rgba(217,182,106,.22);
+    --g:#d9b66a; --glow:0 0 18px rgba(217,182,106,.35); --ease:cubic-bezier(.2,.9,.25,1.2);
+    --ok:#f6d77e; --cu:#5eead4; --tr:#ff5c5c; --half:#f0a43a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:ui-monospace,"SF Mono",Menlo,"Hiragino Sans","Noto Sans JP",monospace;background:var(--bg);color:var(--ink);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,rgba(217,182,106,.16),transparent 60%)}
+  body::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6))}
+  header,main,.login{position:relative;z-index:2}
+  [hidden]{display:none!important}
+
+  /* ---- ログイン ---- */
+  .login{min-height:100vh;display:grid;place-content:center;gap:18px;padding:24px;text-align:center}
+  .login img{width:96px;height:96px;margin:0 auto;border-radius:22px;animation:pulse 2.6s ease-in-out infinite}
+  .login h1{margin:0;font-size:22px;color:var(--g);letter-spacing:.14em;text-shadow:0 0 12px rgba(217,182,106,.55)}
+  .login p{margin:0;color:var(--sub);font-size:13px;letter-spacing:.08em}
+  .pw{width:min(320px,86vw);margin:0 auto;display:grid;gap:12px}
+  .pw input{width:100%;background:#0a0805;border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:16px;font:600 20px inherit;font-family:inherit;text-align:center;letter-spacing:.3em}
+  .pw input:focus{outline:none;border-color:var(--g);box-shadow:var(--glow)}
+  .pw button{border:0;background:var(--g);color:#1a1405;border-radius:14px;padding:16px;font:800 17px inherit;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease)}
+  .pw button:active{transform:scale(.96)}
+  .pw button:disabled{opacity:.6}
+  .err{min-height:20px;color:#ff6b6b;font-size:14px;font-weight:700}
+  .shake{animation:shake .4s}
+  .back{color:var(--sub);text-decoration:none;font-size:13px}
+
+  /* ---- 管理画面 ---- */
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(rgba(10,8,5,.95),rgba(10,8,5,.78));backdrop-filter:blur(10px);padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);animation:drop .5s var(--ease) both}
+  .top{display:flex;align-items:center;gap:8px}
+  .top img{width:34px;height:34px;border-radius:9px;flex:none}
+  .top h1{margin:0;font-size:16px;color:var(--g);letter-spacing:.08em;flex:1;min-width:0;white-space:nowrap}
+  .top h1 small{display:block;font-size:10px;color:var(--sub);letter-spacing:.24em;font-weight:500}
+  .tb{flex:none;border:1px solid var(--line);background:rgba(217,182,106,.05);color:var(--g);border-radius:10px;padding:9px 10px;font:700 12px inherit;font-family:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:rgba(217,182,106,.04);color:var(--ink);padding:10px 15px;border-radius:10px;font:600 15px inherit;font-family:inherit;cursor:pointer;transition:transform .2s var(--ease),background .25s}
+  .chip:active{transform:scale(.94)}
+  .chip i{font-style:normal;color:var(--sub);font-size:12px;margin-left:7px}
+  .chip.on{background:var(--g);color:#1a1405;border-color:var(--g);box-shadow:var(--glow)} .chip.on i{color:#4a3a14}
+  .bar{height:6px;border-radius:99px;background:rgba(217,182,106,.12);margin:10px 0 2px;overflow:hidden}
+  .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#b8975a,#f6d77e);border-radius:99px;transition:width .6s var(--ease);box-shadow:var(--glow)}
+  .bartxt{font-size:12px;color:var(--sub);letter-spacing:.08em;display:flex;justify-content:space-between}
+  main{padding:14px 16px calc(60px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+  .tools{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+  .tools input[type=search]{flex:1;min-width:0;background:rgba(24,18,8,.8);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:13px 14px;font:500 16px inherit;font-family:inherit}
+  .tools input[type=search]:focus{outline:none;border-color:var(--g)}
+  .tog{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);cursor:pointer;user-select:none}
+  .tog input{width:20px;height:20px;accent-color:#d9b66a}
+  .month{font-size:15px;color:var(--g);letter-spacing:.2em;font-weight:800;margin:22px 0 10px;text-shadow:var(--glow)}
+  .month::before{content:"> "}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;animation:rise .45s var(--ease) both;animation-delay:calc(var(--i,0)*28ms);transition:border-color .3s,box-shadow .3s}
+  .card.s-complete{border-color:rgba(246,215,126,.5);box-shadow:0 0 16px rgba(246,215,126,.12)}
+  .card.s-trouble{border-color:#ff453a;background:repeating-linear-gradient(135deg,rgba(255,69,58,.14) 0 12px,rgba(255,200,0,.06) 12px 24px),var(--card)}
+  .card.s-customer{border-color:rgba(94,234,212,.45)}
+  .ch{display:flex;align-items:flex-start;gap:10px}
+  .ct{flex:1;min-width:0}
+  .cn{font-size:17px;font-weight:800;line-height:1.35;word-break:break-all}
+  .cn em{font-style:normal;color:var(--g)}
+  .cs{font-size:12px;color:var(--sub);margin-top:4px;letter-spacing:.04em}
+  .badge{flex:none;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+  .badge.s-complete{border-color:var(--ok);color:var(--ok);background:rgba(246,215,126,.12)}
+  .badge.s-half{border-color:var(--half);color:var(--half)}
+  .badge.s-customer{border-color:var(--cu);color:var(--cu)}
+  .badge.s-trouble{border-color:#ff453a;background:#d92d20;color:#fff}
+  .cat{margin-top:12px}
+  .cl{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:var(--sub);letter-spacing:.1em;margin-bottom:6px}
+  .cl small{font-weight:500;letter-spacing:.02em;color:var(--half)}
+  .seg{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+  .seg button{border:1px solid var(--line);background:rgba(217,182,106,.04);color:var(--ink);border-radius:11px;padding:12px 2px;min-height:46px;font:700 14px inherit;font-family:inherit;cursor:pointer;transition:transform .15s var(--ease),background .2s,color .2s}
+  .seg button:active{transform:scale(.93)}
+  .seg button.on{animation:pop .35s var(--ease)}
+  .seg button.on[data-v="todo"]{background:rgba(154,147,127,.25);border-color:#9a937f}
+  .seg button.on[data-v="complete"]{background:var(--ok);color:#1a1405;border-color:var(--ok);box-shadow:0 0 14px rgba(246,215,126,.4)}
+  .seg button.on[data-v="customer"]{background:var(--cu);color:#04201c;border-color:var(--cu)}
+  .seg button.on[data-v="trouble"]{background:#d92d20;color:#fff;border-color:#ff453a}
+  .all{width:100%;margin-top:12px;border:1px dashed var(--g);background:rgba(217,182,106,.08);color:var(--g);border-radius:12px;padding:13px;font:800 15px inherit;font-family:inherit;cursor:pointer;transition:transform .15s var(--ease)}
+  .all:active{transform:scale(.97)}
+  .all.undo{border-style:solid;color:var(--sub)}
+  .empty{text-align:center;color:var(--sub);padding:50px 10px;line-height:1.9}
+  .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,30px);z-index:200;background:var(--g);color:#1a1405;font-weight:800;padding:12px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:.3s var(--ease);max-width:90vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)} .toast.err{background:#d92d20;color:#fff}
+  @keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes drop{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{transform:scale(.88)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @keyframes pulse{0%,100%{filter:drop-shadow(0 0 4px rgba(217,182,106,.3))}50%{filter:drop-shadow(0 0 16px rgba(217,182,106,.7))}}
+  @keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ログイン -->
+<section class="login" id="login">
+  <img src="icon-192.png?v=2" alt="AXIA JAPAN">
+  <h1>管理画面</h1>
+  <p>パスコードを入力してください</p>
+  <form class="pw" id="pwform" autocomplete="off">
+    <input id="pw" type="password" inputmode="text" autocomplete="current-password" aria-label="パスコード" autofocus>
+    <button id="pwbtn" type="submit">開く</button>
+    <div class="err" id="pwerr" role="alert"></div>
+  </form>
+  <a class="back" href="index.html">‹ 追跡アプリに戻る</a>
+</section>
+
+<!-- 管理 -->
+<div id="app" hidden>
+  <header>
+    <div class="top">
+      <img src="icon-192.png?v=2" alt="">
+      <h1>管理画面<small>AXIA JAPAN</small></h1>
+      <a class="tb" href="index.html">‹ 追跡</a>
+      <button class="tb" id="logout" type="button">ログアウト</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="bar"><b id="barfill"></b></div>
+    <div class="bartxt"><span id="bartxt"></span><span id="barpct"></span></div>
+  </header>
+  <main>
+    <div class="tools">
+      <input id="q" type="search" placeholder="物件名・お客様で検索">
+      <label class="tog"><input type="checkbox" id="hide">完了を隠す</label>
+    </div>
+    <div id="list"></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const API = (window.CONFIG || {}).apiUrl || "", PASS = "lp-admin-pass";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const post = body => fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body)}).then(r => r.json());
+  let toastT; const toast = (t, err) => { const el = $("toast"); el.textContent = t; el.className = "toast on" + (err ? " err" : ""); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2400); };
+
+  // ---- 状況の計算（追跡アプリ本体と同じルール）----
+  const ST = {complete: "完全完了", half: "一つ完了", todo: "未完了", customer: "お客様保有", trouble: "異常事態"};
+  const BASE = ["建物管理", "賃貸管理"];
+  const rollup = list => list.includes("trouble") ? "trouble" : (list.length && list.every(x => x === "complete")) ? "complete"
+    : list.includes("customer") ? "customer" : list.some(x => x === "complete" || x === "half") ? "half" : "todo";
+  const catsOf = c => [...BASE, ...new Set((c.entries || []).map(e => e.category).filter(x => !BASE.includes(x)))];
+  const leaf = (c, cat, k) => (c.sub && c.sub[`${cat}|${k}`]) || "todo";
+  const catSt = (c, cat) => rollup([leaf(c, cat, "send"), leaf(c, cat, "return")]);
+  const caseSt = c => rollup(catsOf(c).map(cat => catSt(c, cat)));
+  const monthLabel = m => { const [y, mm] = m.split("-"); return `${y}年${+mm}月`; };
+  const fmtDate = d => { const [y, m, dd] = d.split("-").map(Number); return `${y}/${m}/${dd}`; };
+  const OPTS = [["todo", "未完了"], ["complete", "完了"], ["customer", "お客様"], ["trouble", "異常"]];
+
+  let pass = "", D = [], month = "", months = [];
+
+  // ---- ログイン ----
+  const MSG = {bad: "パスコードが違います", locked: "間違いが続いたため、10分ほどロックされています", "not-configured": "パスコードが未設定です（GASの設定が必要です）"};
+  async function login(p){
+    if (!API) throw new Error("config");
+    const r = await post({action: "login", passcode: p});
+    if (!r.ok) throw new Error(r.error || "bad");
+  }
+  function showLogin(msg){
+    sessionStorage.removeItem(PASS); pass = "";
+    $("app").hidden = true; $("login").hidden = false; $("pwerr").textContent = msg || ""; $("pw").value = "";
+    if (msg) { $("pwform").classList.remove("shake"); void $("pwform").offsetWidth; $("pwform").classList.add("shake"); }
+  }
+  $("pwform").addEventListener("submit", async e => {
+    e.preventDefault(); const p = $("pw").value; if (!p) return;
+    $("pwbtn").disabled = true; $("pwerr").textContent = "";
+    try { await login(p); pass = p; sessionStorage.setItem(PASS, p); await enter(); }
+    catch (err) { showLogin(MSG[err.message] || "通信できませんでした。電波の良い場所でもう一度お試しください"); }
+    $("pwbtn").disabled = false;
+  });
+  $("logout").addEventListener("click", () => showLogin(""));
+
+  // ---- データ ----
+  async function load(){
+    const r = await fetch(API, {cache: "no-store"}).then(x => x.json());
+    if (!r || !Array.isArray(r.cases)) throw new Error("bad payload");
+    D = r.cases.filter(c => c.key);
+    months = [...new Set(D.map(c => c.settlement))].sort().reverse();
+    if (month !== "all" && !months.includes(month)) month = months[0] || "all";
+  }
+  async function enter(){
+    $("login").hidden = true; $("app").hidden = false; $("list").innerHTML = `<div class="empty">読み込み中…</div>`;
+    try { await load(); } catch { $("list").innerHTML = `<div class="empty">案件を取得できませんでした。<br>通信を確認して、ページを開き直してください</div>`; return; }
+    renderChips(); renderList();
+  }
+
+  // ---- 表示 ----
+  const inMonth = c => month === "all" || c.settlement === month;
+  const done = list => list.filter(c => caseSt(c) === "complete").length;
+  function renderChips(){
+    $("chips").innerHTML = [["all", "すべて"], ...months.map(m => [m, monthLabel(m)])].map(([m, l]) => {
+      const rows = D.filter(c => m === "all" || c.settlement === m);
+      return `<button class="chip ${m === month ? "on" : ""}" data-m="${m}">${l}<i>${done(rows)}/${rows.length}</i></button>`;
+    }).join("");
+    renderBar();
+  }
+  function renderBar(){
+    const rows = D.filter(inMonth), d = done(rows), pct = rows.length ? Math.round(d / rows.length * 100) : 0;
+    $("barfill").style.width = pct + "%"; $("bartxt").textContent = `${month === "all" ? "すべて" : monthLabel(month)}：完了 ${d} / ${rows.length} 件`; $("barpct").textContent = pct + "%";
+  }
+  function cardHtml(c, i){
+    const st = caseSt(c), cats = catsOf(c).filter(cat => BASE.includes(cat) || (c.entries || []).some(e => e.category === cat));
+    const cs = [c.settleDate ? fmtDate(c.settleDate) + " 決済" : "", c.staff ? "担当 " + c.staff : ""].filter(Boolean).join(" ・ ");
+    return `<div class="card s-${st}" data-id="${esc(c.id)}" style="--i:${Math.min(i, 14)}">
+      <div class="ch"><div class="ct"><div class="cn">${esc(c.name)} <em>${esc(c.customer || "")}</em></div><div class="cs">${esc(cs)}</div></div><span class="badge s-${st}">${ST[st]}</span></div>`
+      + cats.map(cat => {
+        const a = leaf(c, cat, "send"), b = leaf(c, cat, "return"), mixed = a !== b;
+        const lab = v => (OPTS.find(o => o[0] === v) || [, v])[1];
+        return `<div class="cat"><div class="cl"><span>${esc(cat)}</span>${mixed ? `<small>発送：${lab(a)} ／ 返送用：${lab(b)}</small>` : ""}</div>
+          <div class="seg" data-cat="${esc(cat)}">${OPTS.map(([v, l]) => `<button type="button" data-v="${v}" class="${!mixed && a === v ? "on" : ""}">${l}</button>`).join("")}</div></div>`;
+      }).join("")
+      + (st === "complete" ? `<button class="all undo" type="button" data-all="todo">↺ すべて未完了に戻す</button>` : `<button class="all" type="button" data-all="complete">✔ 発送・返送用をすべて完了にする</button>`)
+      + `</div>`;
+  }
+  function renderList(){
+    const q = $("q").value.trim().toLowerCase(), hide = $("hide").checked;
+    const rows = D.filter(c => inMonth(c) && (!q || [c.name, c.customer, c.staff].join(" ").toLowerCase().includes(q)) && (!hide || caseSt(c) !== "complete"))
+      .sort((a, b) => b.settlement.localeCompare(a.settlement) || (a.settleDate || "").localeCompare(b.settleDate || "") || a.name.localeCompare(b.name, "ja"));
+    if (!rows.length) { $("list").innerHTML = `<div class="empty">${D.length ? "該当する案件はありません" : "案件がまだありません"}</div>`; return; }
+    let h = "", last = "", i = 0;
+    for (const c of rows) { if (month === "all" && c.settlement !== last) { h += `<div class="month">${monthLabel(c.settlement)}決済</div>`; last = c.settlement; } h += cardHtml(c, i++); }
+    $("list").innerHTML = h;
+  }
+  const redrawCard = c => {
+    const el = document.querySelector(`.card[data-id="${CSS.escape(c.id)}"]`); if (!el) return;
+    if ($("hide").checked && caseSt(c) === "complete") { el.remove(); } else { const t = document.createElement("div"); t.innerHTML = cardHtml(c, 0); const n = t.firstElementChild; n.style.animation = "none"; el.replaceWith(n); }
+    renderChips();
+  };
+
+  // ---- 変更（パスコード付きで一括保存）----
+  const caseById = id => D.find(c => c.id === id);
+  async function change(c, targets, val){   // targets: [[cat, "send"|"return"], ...]
+    const prev = targets.map(([cat, k]) => [cat, k, (c.sub && c.sub[`${cat}|${k}`]) || ""]);
+    const set = (cat, k, v) => { c.sub = c.sub || {}; if (v && v !== "todo") c.sub[`${cat}|${k}`] = v; else delete c.sub[`${cat}|${k}`]; };
+    targets.forEach(([cat, k]) => set(cat, k, val)); redrawCard(c);
+    try {
+      const r = await post({action: "setStatusBatch", passcode: pass, items: targets.map(([cat, k]) => ({key: `${c.key}|${cat}|${k}`, status: val === "todo" ? "" : val}))});
+      if (!r.ok) throw new Error(r.error || "x");
+      toast(`${c.name}：${ST[caseSt(c)]}`);
+    } catch (err) {
+      prev.forEach(([cat, k, v]) => set(cat, k, v)); redrawCard(c);
+      if (err.message === "bad" || err.message === "locked" || err.message === "not-configured") return showLogin(MSG[err.message] || "もう一度パスコードを入力してください");
+      toast(err.message === "unknown-case" ? "保存できません（GASの再デプロイを確認）" : "保存できませんでした（通信を確認）", true);
+    }
+  }
+  $("list").addEventListener("click", e => {
+    const card = e.target.closest(".card"); if (!card) return; const c = caseById(card.dataset.id); if (!c) return;
+    const b = e.target.closest(".seg button");
+    if (b) { const cat = b.parentElement.dataset.cat; return change(c, [[cat, "send"], [cat, "return"]], b.dataset.v); }
+    const all = e.target.closest("[data-all]");
+    if (all) { const cats = catsOf(c).filter(cat => BASE.includes(cat) || (c.entries || []).some(x => x.category === cat)); change(c, cats.flatMap(cat => [[cat, "send"], [cat, "return"]]), all.dataset.all); }
+  });
+  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; month = b.dataset.m; renderChips(); renderList(); });
+  $("q").addEventListener("input", renderList);
+  $("hide").addEventListener("change", renderList);
+
+  // ---- 起動: 同じタブで入力済みなら、パスコードを確かめて自動で開く ----
+  (async () => {
+    month = "";
+    const saved = sessionStorage.getItem(PASS);
+    if (!saved || !API) return;
+    try { await login(saved); pass = saved; await enter(); } catch (err) { showLogin(err.message === "bad" ? "" : (MSG[err.message] || "")); }
+  })();
+})();
+</script>
+</body>
+</html>

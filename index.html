@@ -71,6 +71,8 @@
   .opt i{font-style:normal;opacity:.6;margin-left:7px;font-size:12px}
   .opt.on{background:var(--g);color:#1a1405;border-color:var(--g);box-shadow:var(--glow)}
   .opt.none{border-style:dashed;color:var(--sub)}
+  .adm{display:block;margin-top:26px;text-align:center;color:var(--sub);text-decoration:none;border:1px dashed var(--line);border-radius:12px;padding:13px;font-size:14px;font-weight:700;letter-spacing:.08em}
+  .adm:active{transform:scale(.97)}
   .dfoot{position:sticky;bottom:0;margin:26px -18px -28px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0f0c07 35%);display:flex;gap:10px}
   .dfoot button{flex:1;border-radius:12px;padding:15px;font:800 16px inherit;font-family:inherit;cursor:pointer}
   .dfoot .go{background:var(--g);color:#1a1405;border:0}
@@ -368,6 +370,7 @@
     $("drawer").innerHTML = `<div class="dh"><h2>絞り込み</h2><button class="dx" type="button" data-dx aria-label="閉じる">✕</button></div>`
       + SECS.map(([k, title]) => `<div class="dsec"><h3>${title}</h3><div class="opts"><button class="opt ${F[k] ? "" : "on"}" type="button" data-k="${k}" data-v="">すべて</button>`
         + optionsOf(k).map((o, i) => `<button class="opt ${o.key === NONE ? "none" : ""} ${F[k] === o.key ? "on" : ""}" style="--i:${i}" type="button" data-k="${k}" data-v="${esc(o.key)}">${esc(o.label)}<i>${o.n}</i></button>`).join("") + `</div></div>`).join("")
+      + `<a class="adm" href="admin.html">🔒 管理画面（パスコード）</a>`
       + `<div class="dfoot">${activeCount() ? `<button class="clr" type="button" data-clr>クリア</button>` : ""}<button class="go" type="button" data-dx>${total}件を表示</button></div>`;
     $("drawer").scrollTop = y;
   }

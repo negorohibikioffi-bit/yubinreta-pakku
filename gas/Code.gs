@@ -146,9 +146,51 @@ function doPost(e) {
       if (!key || key.split('|').length !== 2) out = { ok: false, error: 'bad-request' };
       else if (!validKey_(key, validKeys_())) out = { ok: false, error: 'unknown-case' };
       else { setNote_(key, tx); out = { ok: true }; }
+    } else if (req.action === 'login') {
+      var lr = checkPass_(req.passcode);
+      out = lr === 'ok' ? { ok: true } : { ok: false, error: lr };
+    } else if (req.action === 'setStatusBatch') {
+      var br = checkPass_(req.passcode);                       // 一括変更はパスコード必須（管理画面）
+      if (br !== 'ok') out = { ok: false, error: br };
+      else {
+        var items = (req.items instanceof Array) ? req.items : [], valid = validKeys_(), pairs = [], bad = '';
+        if (!items.length || items.length > 40) bad = 'bad-request';
+        items.forEach(function (it) {
+          var k = String((it && it.key) || ''), s2 = String((it && it.status) || '');
+          if (bad) return;
+          if (!k || (s2 && STATUSES.indexOf(s2) < 0) || k.split('|').length !== 4) bad = 'bad-request';
+          else if (!validKey_(k, valid)) bad = 'unknown-case';
+          else pairs.push([k, s2]);
+        });
+        if (bad) out = { ok: false, error: bad };
+        else { setStatusMany_(pairs); out = { ok: true, n: pairs.length }; }
+      }
     } else out = { ok: false, error: 'bad-action' };
   } catch (err) { out = { ok: false, error: 'exception' }; }
   return json_(out);
+}
+
+/* ---------- 管理画面のパスコード ----------
+ * Apps Script の「プロジェクトの設定」→「スクリプト プロパティ」に ADMIN_PASSCODE を登録する（チャットやコードには書かない）。
+ * 未登録の間は管理画面に入れない。10回続けて間違えると10分ロック。
+ * パスコードで守られるのは「管理画面からの一括変更(setStatusBatch)」。各案件の画面のプルダウン(setStatus)は、これまでどおり誰でも変更できる。
+ */
+var ADMIN_FAIL_MAX = 10, ADMIN_LOCK_MS = 10 * 60 * 1000;
+function safeEq_(a, b) {                       // 長さが違っても同じ手間で比べる
+  var n = Math.max(a.length, b.length), d = a.length ^ b.length;
+  for (var i = 0; i < n; i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+function checkPass_(p) {                       // 'ok' | 'bad' | 'locked' | 'not-configured'
+  var props = PropertiesService.getScriptProperties(), want = props.getProperty('ADMIN_PASSCODE');
+  if (!want) return 'not-configured';
+  var now = Date.now(), until = Number(props.getProperty('ADMIN_LOCK_UNTIL')) || 0;
+  if (until > now) return 'locked';
+  if (safeEq_(String(p === undefined || p === null ? '' : p), String(want))) { props.deleteProperty('ADMIN_FAILS'); return 'ok'; }
+  var f = (Number(props.getProperty('ADMIN_FAILS')) || 0) + 1;
+  if (f >= ADMIN_FAIL_MAX) { props.setProperty('ADMIN_LOCK_UNTIL', String(now + ADMIN_LOCK_MS)); props.deleteProperty('ADMIN_FAILS'); return 'locked'; }
+  props.setProperty('ADMIN_FAILS', String(f));
+  return 'bad';
 }
 
 /* ---------- 備考（誰でも記入できる） ----------
@@ -194,18 +236,20 @@ function validKey_(key, valid) {
   return p.length === 3 || p[3] === 'send' || p[3] === 'return';
 }
 
-function setStatus_(key, st) {
+function setStatus_(key, st) { setStatusMany_([[key, st]]); }
+function setStatusMany_(pairs) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(STATUS_SHEET);
     if (!sh) { sh = ss.insertSheet(STATUS_SHEET); sh.getRange(1, 1, 1, 3).setValues([['キー', '状態', '更新日時']]); sh.getRange('A:A').setNumberFormat('@'); }
-    var n = sh.getLastRow(), row = 0;
-    if (n >= 2) {
-      var keys = sh.getRange(2, 1, n - 1, 1).getValues();
-      for (var i = 0; i < keys.length; i++) if (String(keys[i][0]) === key) { row = i + 2; break; }
-    }
-    if (!row) row = n + 1;
-    sh.getRange(row, 1, 1, 3).setValues([[key, st, new Date()]]);
+    var n = sh.getLastRow(), rowOf = {};
+    if (n >= 2) sh.getRange(2, 1, n - 1, 1).getValues().forEach(function (r, i) { rowOf[String(r[0])] = i + 2; });
+    var now = new Date();
+    pairs.forEach(function (p) {
+      var row = rowOf[p[0]];
+      if (!row) { n++; row = n; rowOf[p[0]] = row; }
+      sh.getRange(row, 1, 1, 3).setValues([[p[0], p[1], now]]);
+    });
   } finally { lock.releaseLock(); }
 }
 
